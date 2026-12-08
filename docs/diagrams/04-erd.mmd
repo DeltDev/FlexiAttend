@@ -1,0 +1,58 @@
+erDiagram
+    POSITIONS   ||--o{ EMPLOYEES : "assigned to"
+    USERS       ||--|| EMPLOYEES : "1:1 account"
+    EMPLOYEES   ||--o{ ATTENDANCES : "submits"
+    ATTENDANCES ||--o{ ATTENDANCE_PHOTOS : "has proof"
+
+    USERS {
+        char36 id PK
+        varchar2_150 email UK
+        varchar2_30 nik UK
+        varchar2_255 password_hash
+        varchar2_20 role "EMPLOYEE | HRD_ADMIN (CHECK)"
+        number1 is_active
+        timestamp last_login_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    EMPLOYEES {
+        char36 id PK
+        char36 user_id FK,UK
+        varchar2_120 full_name
+        char36 position_id FK
+        date joined_at
+        varchar2_20 phone
+        varchar2_20 employment_status "ACTIVE | INACTIVE (CHECK)"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    POSITIONS {
+        char36 id PK
+        varchar2_20 code UK
+        varchar2_80 name
+    }
+
+    ATTENDANCES {
+        char36 id PK
+        char36 employee_id FK
+        date work_date "UK with employee_id"
+        timestamp check_in_at
+        timestamp check_out_at "nullable"
+        number duration_minutes "nullable"
+        varchar2_10 status "PRESENT | LATE (CHECK)"
+        varchar2_255 note "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    ATTENDANCE_PHOTOS {
+        char36 id PK
+        char36 attendance_id FK
+        varchar2_10 kind "CHECK_IN | CHECK_OUT (CHECK)"
+        varchar2_255 storage_key
+        varchar2_60 mime_type
+        number10 size_bytes
+        timestamp uploaded_at
+    }

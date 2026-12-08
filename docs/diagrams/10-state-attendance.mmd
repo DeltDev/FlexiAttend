@@ -1,0 +1,17 @@
+stateDiagram-v2
+    [*] --> NoRecord : employee starts the work day
+
+    NoRecord --> CheckedInOnTime : checkIn(photo)<br/>[server time ≤ 09:00 Asia/Jakarta]
+    NoRecord --> CheckedInLate : checkIn(photo)<br/>[server time > 09:00]
+
+    CheckedInOnTime --> CheckedInOnTime : checkIn() again<br/>[same work_date] / 409
+    CheckedInLate --> CheckedInLate : checkIn() again<br/>[same work_date] / 409
+
+    CheckedInOnTime --> Completed : checkOut(photo?)<br/>[set check_out_at, duration]
+    CheckedInLate --> Completed : checkOut(photo?)<br/>[set check_out_at, duration]
+
+    Completed --> Completed : any write / 409 record closed
+
+    NoRecord --> NoRecord : checkOut() / 400 not checked in
+
+    Completed --> [*] : work_date rolls over

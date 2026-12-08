@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Active : HRD creates employee<br/>user + temp password
+    Active --> Active : HRD updates profile
+    Active --> Inactive : HRD deactivates<br/>[confirm dialog]
+    Inactive --> Active : HRD reactivates
+    Inactive --> [*] : login attempt refused (403)

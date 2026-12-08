@@ -1,0 +1,108 @@
+classDiagram
+    class User {
+        +UUID id
+        +string email
+        +string nik
+        +string passwordHash
+        +Role role
+        +bool isActive
+        +DateTime lastLoginAt
+        +verifyPassword(raw) bool
+    }
+
+    class Employee {
+        +UUID id
+        +UUID userId
+        +string fullName
+        +UUID positionId
+        +Date joinedAt
+        +string phone
+        +EmploymentStatus status
+        +fullNameWithPosition() string
+    }
+
+    class Position {
+        +UUID id
+        +string code
+        +string name
+    }
+
+    class Attendance {
+        +UUID id
+        +UUID employeeId
+        +Date workDate
+        +DateTime checkInAt
+        +DateTime checkOutAt
+        +AttendanceStatus status
+        +string note
+        +isCompleted() bool
+        +durationMinutes() int
+    }
+
+    class AttendancePhoto {
+        +UUID id
+        +UUID attendanceId
+        +PhotoKind kind
+        +string storageKey
+        +string mimeType
+        +int sizeBytes
+        +DateTime uploadedAt
+    }
+
+    class AuthService {
+        +login(LoginDto dto) AuthResult
+        +me(userId) ProfileDto
+    }
+    class AuthController {
+        +login(dto)
+        +me()
+    }
+    class EmployeesService {
+        +findAll(filter) Page
+        +create(CreateEmployeeDto dto) Employee
+        +update(id, dto) Employee
+        +findOne(id) EmployeeDetail
+        +deactivate(id) void
+    }
+    class AttendanceService {
+        +getToday(employeeId) TodayDto
+        +checkIn(employeeId, file, now) Attendance
+        +checkOut(employeeId, file, now) Attendance
+        +findMine(employeeId, filter) Page
+    }
+    class MonitoringService {
+        +findAll(filter) Page
+        +findOne(id) AttendanceDetail
+        +dailySummary(date) SummaryDto
+    }
+    class StorageService {
+        <<interface>>
+        +put(key, buffer, mime) string
+        +stream(key) Readable
+        +remove(key) void
+    }
+    class LocalDiskStorageService
+    class S3StorageService
+
+    class JwtAuthGuard {
+        +canActivate(ctx) bool
+    }
+    class RolesGuard {
+        +canActivate(ctx) bool
+    }
+
+    User "1" -- "1" Employee : profile
+    Employee "1" -- "0..*" Attendance : submits
+    Attendance "1" -- "0..2" AttendancePhoto : proof
+    Position "1" -- "0..*" Employee
+
+    AuthController ..> AuthService
+    AuthService ..> User
+    EmployeesService ..> Employee
+    AttendanceService ..> Attendance
+    AttendanceService ..> StorageService
+    MonitoringService ..> Attendance
+    LocalDiskStorageService ..|> StorageService
+    S3StorageService ..|> StorageService
+    JwtAuthGuard ..> User
+    RolesGuard ..> User

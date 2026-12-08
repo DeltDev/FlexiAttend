@@ -1,0 +1,19 @@
+sequenceDiagram
+    actor U as User
+    participant W as React SPA
+    participant A as auth-employee :3001
+    participant D as Oracle
+    U->>W: email/NIK + password
+    W->>A: POST /auth/login
+    A->>D: SELECT user by email or nik
+    D-->>A: user row (hash, role, is_active)
+    alt invalid credentials
+        A-->>W: 401 generic message
+        W-->>U: inline error, field kept
+    else inactive account
+        A-->>W: 403 account disabled
+    else valid
+        A->>A: bcrypt.compare + sign JWT (8h, role)
+        A-->>W: 200 { accessToken, user }
+        W-->>U: route by role (EMPLOYEE → dashboard, HRD_ADMIN → monitoring)
+    end

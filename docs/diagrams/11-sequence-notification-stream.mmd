@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor E as Employee (SPA)
+    participant A as auth-employee :3001
+    participant T as attendance :3002
+    participant D as Oracle
+
+    E->>A: POST /api/auth/login
+    A-->>E: 200 { accessToken }
+    E->>T: POST /api/notifications/stream-ticket (Bearer)
+    T->>T: verify JWT, mint ticket (60 s, single use, bound to sub)
+    T-->>E: 200 { ticket, expiresAt }
+    E->>T: GET /api/notifications/stream?ticket=...
+    T->>D: SELECT notifications WHERE user_id = sub
+    T-->>E: event: unread-count
+    loop every 25 s
+        T-->>E: heartbeat comment
+    end
+    Note over T: a check-in commits a row
+    T->>D: INSERT notification (dedupe_key = work_date)
+    T-->>E: event: notification + event: unread-count
+    Note over E: connection drops
+    E->>T: POST /api/notifications/stream-ticket (fresh)
+    E->>T: GET /api/notifications/stream?ticket=<new>
+    E->>T: GET /api/notifications?unreadOnly=true (catch up)

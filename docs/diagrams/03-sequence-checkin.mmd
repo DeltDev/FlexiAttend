@@ -1,0 +1,21 @@
+sequenceDiagram
+    actor E as Employee
+    participant W as React SPA
+    participant T as attendance :3002
+    participant S as StorageService
+    participant D as Oracle
+    E->>W: pick/capture photo
+    W->>T: POST /attendance/check-in (multipart, Bearer)
+    T->>T: guard: role EMPLOYEE · validate MIME + size ≤5MB
+    T->>D: find attendance (employee_id, work_date = today in Asia/Jakarta)
+    alt already checked in
+        D-->>T: existing row
+        T-->>W: 409 already checked in
+        W-->>E: toast error
+    else no record
+        T->>S: put(key = employeeId/date/uuid.jpg)
+        S-->>T: storageKey
+        T->>D: INSERT attendance + photo (server now(), status PRESENT|LATE)
+        T-->>W: 201 { record, photoUrl }
+        W-->>E: toast success + dashboard refresh
+    end

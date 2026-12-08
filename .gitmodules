@@ -1,0 +1,6 @@
+[submodule "flexi-attend-backend"]
+	path = flexi-attend-backend
+	url = https://github.com/DeltDev/flexi-attend-backend.git
+[submodule "FlexiAttend-frontend"]
+	path = FlexiAttend-frontend
+	url = https://github.com/DeltDev/FlexiAttend-frontend.git

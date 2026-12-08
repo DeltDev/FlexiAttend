@@ -1,0 +1,45 @@
+flowchart TB
+    subgraph Client["Client tier"]
+        SPA["React SPA (Vite + TS)<br/>Tailwind · TanStack Query · React Router"]
+    end
+
+    subgraph Edge["Edge"]
+        NGX["Nginx / dev proxy<br/>static build + /api/*"]
+    end
+
+    subgraph SvcA["auth-employee service :3001"]
+        AC["AuthController<br/>POST /auth/login · POST /auth/logout<br/>GET /auth/me"]
+        EC["EmployeesController<br/>GET/POST /employees<br/>GET/PUT/DELETE /employees/:id<br/>GET /positions"]
+        AS["AuthService<br/>bcrypt verify · JWT issue"]
+        ES["EmployeesService"]
+        AC --> AS
+        EC --> ES
+    end
+
+    subgraph SvcB["attendance service :3002"]
+        TC["AttendanceController<br/>POST /attendance/check-in | check-out<br/>GET /attendance/today | me<br/>GET /attendance/:id/photos/:kind"]
+        MC["MonitoringController<br/>GET /attendance · /attendance/:id<br/>GET /attendance/summary (HRD)"]
+        TS["AttendanceService<br/>one-per-day · late calc"]
+        MS["MonitoringService"]
+        ST["StorageService interface<br/>LocalDiskStorage | S3Storage"]
+        TC --> TS
+        MC --> MS
+        TS --> ST
+    end
+
+    DB[("Oracle Database 23ai Free<br/>users · employees · attendances")]
+    FS[("Photo storage<br/>disk volume or S3 bucket")]
+    JWT{{"JWT HS256<br/>shared secret in libs/common"}}
+
+    SPA -->|"HTTPS + Bearer token"| NGX
+    NGX --> AC
+    NGX --> TC
+    NGX --> MC
+    AC --> DB
+    EC --> DB
+    TC --> DB
+    MC --> DB
+    ST --> FS
+    AS -.->|"issues"| JWT
+    TC -.->|"verifies"| JWT
+    MC -.->|"verifies"| JWT

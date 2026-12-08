@@ -1,0 +1,89 @@
+# FlexiAttend — US-1.1 "one command runs the whole stack"
+#   cp .env.example .env
+#   docker compose up -d
+# Oracle needs 60-90s on first boot; every app is gated on the DB healthcheck.
+
+services:
+  db:
+    image: gvenzl/oracle-free:23-slim
+    container_name: flexiattend-db
+    restart: unless-stopped
+    environment:
+      ORACLE_PASSWORD: ${DB_PASSWORD}
+      APP_USER: ${DB_USER}
+      APP_USER_PASSWORD: ${DB_PASSWORD}
+      ORACLE_CHARACTERSET: AL32UTF8
+    ports:
+      - "${DB_PORT:-1521}:1521"
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+  auth-service:
+    build:
+      context: ./flexi-attend-backend
+      args:
+        APP: auth-employee
+    container_name: flexiattend-auth
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: "3001"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PORT_AUTH:-3001}:3001"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  attendance-service:
+    build:
+      context: ./flexi-attend-backend
+      args:
+        APP: attendance
+    container_name: flexiattend-attendance
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: "3002"
+    depends_on:
+      db:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    ports:
+      - "${PORT_ATTENDANCE:-3002}:3002"
+    volumes:
+      - uploads:/app/uploads
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  oracle-data:
+  uploads:

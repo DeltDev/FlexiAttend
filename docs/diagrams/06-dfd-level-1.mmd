@@ -1,0 +1,42 @@
+flowchart TD
+    E["Employee"]
+    H["HRD Admin"]
+
+    P1(("1.0<br/>Authenticate<br/>& authorise"))
+    P2(("2.0<br/>Manage employee<br/>master data"))
+    P3(("3.0<br/>Record WFH<br/>attendance"))
+    P4(("4.0<br/>Monitor<br/>attendance"))
+    P5(("5.0<br/>Serve photo<br/>proof"))
+
+    D1[("D1 · users")]
+    D2[("D2 · employees<br/>positions")]
+    D3[("D3 · attendances<br/>attendance_photos")]
+    D4[("D4 · photo storage")]
+
+    E -->|"email/nik + password"| P1
+    H -->|"email + password"| P1
+    P1 -->|"token + role"| E
+    P1 -->|"token + role"| H
+    P1 <-->|"verify hash, is_active"| D1
+
+    H -->|"create / update employee"| P2
+    P2 -->|"employees, positions"| H
+    P2 <-->|"read/write"| D2
+    P2 -->|"new account"| D1
+
+    E -->|"check-in / check-out + photo"| P3
+    P3 -->|"receipt, today status"| E
+    P3 -->|"insert attendance + photo row"| D3
+    P3 -->|"store bytes"| D4
+    P3 -->|"read employee context"| D2
+
+    H -->|"date range, employee, status"| P4
+    P4 -->|"table, summary"| H
+    P4 -->|"read"| D3
+    P4 -->|"read employees"| D2
+
+    P4 -->|"photo id"| P5
+    P5 -->|"read"| D3
+    P5 -->|"stream bytes"| D4
+    P5 -->|"image"| E
+    P5 -->|"image"| H

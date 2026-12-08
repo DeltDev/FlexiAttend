@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Anonymous
+    Anonymous --> Authenticated : login 200 (token stored)
+    Authenticated --> Authenticated : API call 200 (token still valid)
+    Authenticated --> Anonymous : logout / 401 / token expired
+    Authenticated --> Forbidden : route requires other role
+    Forbidden --> Authenticated : navigate to own home

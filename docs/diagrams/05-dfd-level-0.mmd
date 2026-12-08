@@ -1,0 +1,10 @@
+flowchart LR
+    E["Employee"]
+    H["HRD Admin"]
+    P((("0<br/>WFH Attendance<br/>& Monitoring System")))
+
+    E -->|"credentials, check-in intent + photo, date filters"| P
+    P -->|"dashboard status, attendance receipt, own history, errors"| E
+
+    H -->|"credentials, employee data, filter criteria"| P
+    P -->|"employee list/detail, attendance report, photo proof, daily summary"| H

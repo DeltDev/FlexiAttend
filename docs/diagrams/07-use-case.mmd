@@ -1,0 +1,47 @@
+flowchart LR
+    EMP(["Employee"])
+    HRD(["HRD Admin"])
+
+    subgraph SYS["WFH Attendance & Monitoring System"]
+        UC01(("UC-01<br/>Login"))
+        UC02(("UC-02<br/>Logout"))
+        UC03(("UC-03<br/>View own dashboard"))
+        UC04(("UC-04<br/>Check in with photo"))
+        UC05(("UC-05<br/>Check out"))
+        UC06(("UC-06<br/>View own attendance history"))
+        UC15(("UC-15<br/>Upload photo proof"))
+        UC16(("UC-16<br/>Validate attendance rules"))
+
+        UC07(("UC-07<br/>List / search employees"))
+        UC08(("UC-08<br/>Create employee"))
+        UC09(("UC-09<br/>Update employee"))
+        UC10(("UC-10<br/>View employee detail"))
+        UC11(("UC-11<br/>Deactivate employee"))
+        UC17(("UC-17<br/>Provision user account"))
+
+        UC12(("UC-12<br/>Monitor attendance (filter)"))
+        UC13(("UC-13<br/>View attendance record"))
+        UC14(("UC-14<br/>View daily summary"))
+    end
+
+    EMP --- UC01
+    EMP --- UC03
+    EMP --- UC04
+    EMP --- UC05
+    EMP --- UC06
+    HRD --- UC01
+    HRD --- UC07
+    HRD --- UC08
+    HRD --- UC09
+    HRD --- UC10
+    HRD --- UC11
+    HRD --- UC12
+    HRD --- UC13
+    HRD --- UC14
+
+    UC04 -.->|"«include»"| UC15
+    UC04 -.->|"«include»"| UC16
+    UC05 -.->|"«include»"| UC16
+    UC08 -.->|"«include»"| UC17
+    UC03 -.->|"«extend»"| UC04
+    UC12 -.->|"«include»"| UC13

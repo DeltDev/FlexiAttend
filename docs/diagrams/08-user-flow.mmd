@@ -1,0 +1,49 @@
+flowchart TD
+    START(["Open app"]) --> AUTH{"Valid token?"}
+    AUTH -->|"no"| LOGIN["Login screen<br/>email/NIK + password"]
+    AUTH -->|"yes"| ROLE{"Role?"}
+
+    LOGIN --> CRED{"Credentials valid?"}
+    CRED -->|"no (401)"| LOGIN
+    CRED -->|"inactive (403)"| DISABLED["Account disabled message"]
+    CRED -->|"yes"| ROLE
+
+    ROLE -->|"EMPLOYEE"| DASH["Employee dashboard<br/>today card + recent records"]
+    ROLE -->|"HRD_ADMIN"| MON["Monitoring dashboard"]
+
+    DASH --> TODAY{"Today's record?"}
+    TODAY -->|"none"| CHECKIN["Check-in screen<br/>PhotoCapture + notes"]
+    TODAY -->|"checked in"| CHECKOUT["Check-out card<br/>optional photo"]
+    TODAY -->|"completed"| DONE["Completed state<br/>times + duration"]
+
+    CHECKIN --> UPLOAD{"Photo valid<br/>jpeg/png ≤ 5MB?"}
+    UPLOAD -->|"no"| CHECKIN
+    UPLOAD -->|"yes"| SUBMIT["POST /attendance/check-in"]
+    SUBMIT --> DUP{"Already checked in?"}
+    DUP -->|"yes (409)"| REFRESH["Refresh today card + toast"]
+    DUP -->|"no (201)"| OK["Success toast + today card updated"]
+
+    CHECKOUT --> CO["POST /attendance/check-out"]
+    CO --> DONE
+
+    DASH --> HIST["My attendance history"]
+    HIST --> RANGE["Pick date range"]
+    RANGE --> TABLE["Table of own records"]
+    TABLE --> PHOTO["Open photo proof"]
+
+    MON --> ME{"Which screen?"}
+    ME -->|"employees"| EMPL["Employee list<br/>search · filter · paginate"]
+    ME -->|"attendance"| ATT["Attendance table<br/>date range · employee · status"]
+    ME -->|"summary"| SUM["Daily summary<br/>present · late · missing"]
+
+    EMPL --> EMPFORM["Create / edit employee form"]
+    EMPFORM --> VALID{"Server validation ok?"}
+    VALID -->|"no (422)"| EMPFORM
+    VALID -->|"yes"| EMPL
+    EMPL --> EMPDET["Employee detail + attendance summary"]
+    EMPDET --> DEACT{"Deactivate?"}
+    DEACT -->|"confirm"| EMPL
+
+    ATT --> ATTROW["Attendance record detail<br/>times · duration · photo proof"]
+    ROLE -->|"wrong role route"| FORBID["403 page"]
+    AUTH -->|"token expired"| LOGIN
