@@ -14,8 +14,9 @@ that every story maps to something, without inventing endpoints that nobody call
 
 | Topic | Rule |
 |---|---|
-| Base URL | `http://localhost:3001/api` (auth-employee), `http://localhost:3002/api` (attendance) |
-| Prefix | `app.setGlobalPrefix('api')` on both services; the Vite/Nginx proxy forwards `/api/*` unchanged |
+| Base URL | `http://localhost:8080/api` - one public port, routed to both services by path prefix |
+| Prefix | `app.setGlobalPrefix('api')` on both services; the gateway forwards `/api/*` unchanged |
+| Gateway | Only `:8080` is published. `/api/auth`, `/api/employees`, `/api/positions`, `/api/docs` go to the auth service; `/api/attendance`, `/api/notifications` go to the attendance service. `/health` and `/health/attendance` expose each app on the same port |
 | Auth header | `Authorization: Bearer <jwt>` — HS256, 8 h, claims `sub`, `role`, `employeeId` |
 | Roles | `EMPLOYEE`, `HRD_ADMIN` (exactly the `users.role` CHECK values) |
 | Success body (single) | The resource object itself, camelCase |
@@ -74,7 +75,7 @@ that every story maps to something, without inventing endpoints that nobody call
 | US-7.3 | Docs + Postman | — (generated from OpenAPI) |
 | US-7.4 | Objective verification | — |
 
-**17 endpoints total** (9 on `:3001`, 8 on `:3002`), plus two Swagger routes.
+**17 endpoints total** (9 on the auth service, 8 on the attendance service), all through `http://localhost:8080/api`, plus two Swagger routes.
 
 ### Drift resolution
 
@@ -92,7 +93,7 @@ routes, and the ERD uses `employees.joined_at`, `attendances.note` and `attendan
 A reviewer runs `docker compose up` and gets Oracle + two services, ordered by healthchecks, with a
 `/health` route proving the DB connection that compose then reuses as its own probe.
 
-#### `GET /health` — auth-employee `:3001` and attendance `:3002`
+#### `GET /health` — both services (`/health`, plus `/health/attendance` through the gateway)
 
 | | |
 |---|---|
@@ -172,7 +173,7 @@ Contract requirements every endpoint in this document inherits:
 
 One identifier field, so the employee never chooses between two login forms.
 
-#### `POST /auth/login` — `:3001`
+#### `POST /auth/login` — auth service
 
 | | |
 |---|---|
@@ -240,7 +241,7 @@ a redirect and not an empty body, or the SPA cannot tell "forbidden" from "expir
 
 Global `JwtAuthGuard` + `RolesGuard`, with `@Public()` as the only opt-out. Endpoints this story owns:
 
-#### `GET /auth/me` — `:3001`
+#### `GET /auth/me` — auth service
 
 | | |
 |---|---|
@@ -282,7 +283,7 @@ Global `JwtAuthGuard` + `RolesGuard`, with `@Public()` as the only opt-out. Endp
 | `sub` is not a UUID (forged but correctly signed) | access | 401 | `["Token tidak valid"]` |
 | Oracle down | server | 503 | `["Database tidak tersedia"]` |
 
-#### `POST /auth/logout` — `:3001` (optional, stateless)
+#### `POST /auth/logout` — auth service (optional, stateless)
 
 | | |
 |---|---|
@@ -304,7 +305,7 @@ All five endpoints sit behind `@Roles('HRD_ADMIN')`.
 
 ### US-3.1 (KAN-14) — Feature: find one employee in a long list
 
-#### `GET /employees` — `:3001`
+#### `GET /employees` — auth service
 
 | | |
 |---|---|
@@ -357,7 +358,7 @@ Empty result is `200` with `data: []` and `total: 0` — never 404.
 | Query timeout / Oracle down | server | 503 | `["Database tidak tersedia"]` |
 | Unexpected SQL error | server | 500 | `["Terjadi kesalahan pada server"]` |
 
-#### `GET /positions` — `:3001`
+#### `GET /positions` — auth service
 
 Reference data for the filter select and the employee form (FR-E7). Read-only by design — there is
 no `POST/PUT/DELETE /positions`, because positions are seeded, not edited by HRD in this scope.
@@ -379,7 +380,7 @@ no `POST/PUT/DELETE /positions`, because positions are seeded, not edited by HRD
 
 ### US-3.2 (KAN-15) — Feature: create an employee who can log in immediately
 
-#### `POST /employees` — `:3001`
+#### `POST /employees` — auth service
 
 | | |
 |---|---|
@@ -454,7 +455,7 @@ no `POST/PUT/DELETE /positions`, because positions are seeded, not edited by HRD
 
 ### US-3.3 (KAN-16) — Feature: correct, move, deactivate, remove an employee
 
-#### `PUT /employees/:id` — `:3001`
+#### `PUT /employees/:id` — auth service
 
 | | |
 |---|---|
@@ -487,7 +488,7 @@ no `POST/PUT/DELETE /positions`, because positions are seeded, not edited by HRD
 > `forbidNonWhitelisted: true` (US-1.3) turns it into a 400 instead. Keep `whitelist: true` and decide
 > deliberately — an explicit 400 is easier to demonstrate than a silent ignore.
 
-#### `DELETE /employees/:id` — `:3001` (soft delete)
+#### `DELETE /employees/:id` — auth service (soft delete)
 
 The statement grades "full CRUD"; attendance history must survive, so delete means deactivate.
 
@@ -512,7 +513,7 @@ The statement grades "full CRUD"; attendance history must survive, so delete mea
 
 ### US-3.4 (KAN-17) — Feature: one employee, profile plus attendance summary
 
-#### `GET /employees/:id` — `:3001`
+#### `GET /employees/:id` — auth service
 
 | | |
 |---|---|
@@ -566,7 +567,7 @@ Both write endpoints are `multipart/form-data`; JSON is rejected by multer befor
 
 ### US-4.1 (KAN-18) — Feature: the today card (checked in or not)
 
-#### `GET /attendance/today` — `:3002`
+#### `GET /attendance/today` — attendance service
 
 | | |
 |---|---|
@@ -615,7 +616,7 @@ Both write endpoints are `multipart/form-data`; JSON is rejected by multer befor
 
 ### US-4.2 (KAN-19) — Feature: check in with photo proof (the flow the test is about)
 
-#### `POST /attendance/check-in` — `:3002`
+#### `POST /attendance/check-in` — attendance service
 
 | | |
 |---|---|
@@ -665,7 +666,7 @@ Both write endpoints are `multipart/form-data`; JSON is rejected by multer befor
 
 ### US-4.3 (KAN-20) — Feature: check out, with worked duration
 
-#### `POST /attendance/check-out` — `:3002`
+#### `POST /attendance/check-out` — attendance service
 
 | | |
 |---|---|
@@ -713,7 +714,7 @@ Both write endpoints are `multipart/form-data`; JSON is rejected by multer befor
 
 ### US-4.4 (KAN-21) — Feature: my own history, with photo preview
 
-#### `GET /attendance/me` — `:3002`
+#### `GET /attendance/me` — attendance service
 
 | | |
 |---|---|
@@ -752,7 +753,7 @@ Both write endpoints are `multipart/form-data`; JSON is rejected by multer befor
 | `HRD_ADMIN` token | access | 403 | `["Endpoint ini hanya untuk karyawan"]` |
 | Query failure | server | 500 | `["Terjadi kesalahan pada server"]` |
 
-#### `GET /attendance/:id/photos/:kind` — `:3002`
+#### `GET /attendance/:id/photos/:kind` — attendance service
 
 One route for both roles (owner or HRD) — the single place where photo access is decided.
 
@@ -781,7 +782,7 @@ One route for both roles (owner or HRD) — the single place where photo access 
 
 ### US-5.1 (KAN-22) — Feature: company-wide attendance table
 
-#### `GET /attendance` — `:3002`
+#### `GET /attendance` — attendance service
 
 | | |
 |---|---|
@@ -826,7 +827,7 @@ One route for both roles (owner or HRD) — the single place where photo access 
 
 ### US-5.2 (KAN-23) — Feature: one record with its proof photo
 
-#### `GET /attendance/:id` — `:3002`
+#### `GET /attendance/:id` — attendance service
 
 | | |
 |---|---|
@@ -868,7 +869,7 @@ One route for both roles (owner or HRD) — the single place where photo access 
 
 ### US-5.3 (KAN-24) — Feature: present / late / not-checked-in for a day
 
-#### `GET /attendance/summary` — `:3002`
+#### `GET /attendance/summary` — attendance service
 
 | | |
 |---|---|

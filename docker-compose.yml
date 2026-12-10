@@ -1,24 +1,43 @@
 # FlexiAttend — US-1.1 "one command runs the whole stack"
 #   cp .env.example .env
 #   docker compose up -d
-# Oracle needs 60-90s on first boot; every app is gated on the DB healthcheck.
+# Oracle needs about a minute on first boot; every app is gated on the DB
+# healthcheck. The Lite image is small (about 2.7 GB) and has the full SQL
+# engine; it only leaves out optional add-ons (XML DB, Oracle Text, Spatial).
+#
+# ONE PUBLIC PORT. Only `web` (nginx) publishes a host port, 8080, and routes
+# /api/* to the two apps by path prefix. The app ports 3001 and 3002 are internal
+# to the compose network, so the browser, Postman and the SPA use one address:
+#   http://localhost:8080/api/...
 
 services:
   db:
-    image: gvenzl/oracle-free:23-slim
+    # Oracle AI Database 26ai Free, image tag "latest-lite".
+    # Never point this at a data volume that a Full image created, and never
+    # switch back to Full on this volume either: the two images are not
+    # interchangeable on one oradata folder.
+    image: container-registry.oracle.com/database/free:latest-lite
     container_name: flexiattend-db
     restart: unless-stopped
     environment:
-      ORACLE_PASSWORD: ${DB_PASSWORD}
-      APP_USER: ${DB_USER}
-      APP_USER_PASSWORD: ${DB_PASSWORD}
-      ORACLE_CHARACTERSET: AL32UTF8
+      # ORACLE_PWD is the password of SYS, SYSTEM and PDBADMIN (not the app user).
+      ORACLE_PWD: ${DB_PASSWORD}
+      # The image has no APP_USER option, so the setup script below creates the
+      # app user in FREEPDB1 with these two values. Charset is AL32UTF8 already;
+      # ORACLE_CHARACTERSET is a Full-only option.
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
     ports:
       - "${DB_PORT:-1521}:1521"
     volumes:
       - oracle-data:/opt/oracle/oradata
+      # Runs after every start; it creates the app user once, then does nothing.
+      - ./docker/oracle/setup:/opt/oracle/scripts/startup:ro
     healthcheck:
-      test: ["CMD", "healthcheck.sh"]
+      # The official image ships checkDBStatus.sh (the gvenzl images ship
+      # healthcheck.sh) and it is not on PATH, so call it by full path.
+      # Exit 0 = ready, 5 = still starting.
+      test: ["CMD", "/opt/oracle/checkDBStatus.sh"]
       interval: 10s
       timeout: 5s
       retries: 30
@@ -37,8 +56,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "${PORT_AUTH:-3001}:3001"
+    expose:
+      - "3001"
     healthcheck:
       test:
         [
@@ -65,10 +84,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      auth-service:
-        condition: service_started
-    ports:
-      - "${PORT_ATTENDANCE:-3002}:3002"
+    expose:
+      - "3002"
     volumes:
       - uploads:/app/uploads
     healthcheck:
@@ -83,6 +100,27 @@ services:
       timeout: 5s
       retries: 10
       start_period: 20s
+
+  # The single entry point. Fronts both apps; adds no business logic.
+  web:
+    image: nginx:alpine
+    container_name: flexiattend-web
+    restart: unless-stopped
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      attendance-service:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
 volumes:
   oracle-data:

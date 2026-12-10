@@ -41,7 +41,7 @@ response or route, so building them last cannot regress the graded demo.
 
 | Topic | Rule |
 |---|---|
-| Base URL | `http://localhost:3002/api` — both features live in the attendance service |
+| Base URL | `http://localhost:8080/api` — one public port; both features live in the attendance service |
 | Auth | `Authorization: Bearer <jwt>`; **stream route is the documented exception** (ticket in the query string, see §2.3) |
 | Roles | `EMPLOYEE`, `HRD_ADMIN` from `users.role` |
 | Success (single) | The resource object, camelCase |
@@ -290,7 +290,7 @@ CREATE INDEX idx_notification_user_unread
 | Decision | Reason |
 |---|---|
 | `dedupe_key` + `UNIQUE (user_id, type, dedupe_key)` | Turns "we must never remind twice" into a database fact, not a code review promise. Duplicate insert → `ORA-00001` → swallowed as a no-op |
-| `payload` as `CLOB` with `CHECK (payload IS JSON)` | Deep-link context (attendance id, counts) without a column per event type; 23ai validates the JSON in the database |
+| `payload` as `CLOB` with `CHECK (payload IS JSON)` | Deep-link context (attendance id, counts) without a column per event type; 26ai validates the JSON in the database |
 | No `updated_at` | A notification is immutable except `read_at`; the audit pair would be noise |
 | `read_at` nullable `TIMESTAMP` | `NULL` **is** the unread state — no second boolean to fall out of sync |
 | FK to `users` | Cross-service reference by id only. The attendance service still never writes `users` |

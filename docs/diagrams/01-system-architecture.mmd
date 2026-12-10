@@ -4,7 +4,7 @@ flowchart TB
     end
 
     subgraph Edge["Edge"]
-        NGX["Nginx / dev proxy<br/>static build + /api/*"]
+        NGX["Nginx gateway :8080<br/>static build + /api/* routed by prefix"]
     end
 
     subgraph SvcA["auth-employee service :3001"]
