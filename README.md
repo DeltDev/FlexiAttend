@@ -42,10 +42,20 @@ database first, then both apps, then the gateway.
 cd flexi-attend-backend
 pnpm install
 pnpm migration:run
+pnpm seed
 ```
 
-This is a placeholder. US-1.2 adds the TypeORM entities and the first
-migration. The command exits 0 and prints a note until then.
+This runs `migrations/run-migrations.sh` against the Oracle container. It
+applies the four SQL files, seeds the position reference data, and then
+checks that the five tables and their key columns exist. The script does not
+use docker compose, so it works for the stack and for a host-only run. Set
+`ORACLE_CONTAINER` if your container has another name.
+
+`pnpm seed` then fills the demo data: one HRD admin, five employees and two
+weeks of attendance with a late day and two missing days. It clears the four
+demo tables first, so you can run it again at any time. It does not touch
+`positions`. Log in as `hrd@dexa.co.id` or `budi@dexa.co.id`; the password for
+every seed account is `Rahasia#2026`.
 
 **4. Open the app**
 

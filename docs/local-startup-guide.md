@@ -111,10 +111,33 @@ cd flexi-attend-backend
 pnpm migration:run
 ```
 
-This is a placeholder for now. US-1.2 adds the SQL migrations and the runner
-script. The command exits 0 and prints a note until then.
+The command runs `migrations/run-migrations.sh`. It sends the four SQL files to
+the Oracle container in name order, then checks the five tables and their key
+columns. It does not use docker compose. The container name comes from
+`ORACLE_CONTAINER` and _defaults to `flexiattend-oracle`.
 
-## Step 6 - Start both apps
+A last line of `Migrations applied. All 5 tables exist with the designed
+columns.` means it worked.
+
+## Step 6 - Load the demo data
+
+```bash
+cd flexi-attend-backend
+pnpm seed
+```
+
+The seeder clears users, employees, attendances and attendance_photos, then
+writes one HRD admin, five employees and two weeks of weekday attendance. It
+keeps the positions from Step 5.
+
+A last line of `Seed complete.` means it worked. The accounts are:
+
+| Role | E-mail | Password |
+| --- | --- | --- |
+| HRD admin | `hrd@dexa.co.id` | `Rahasia#2026` |
+| Employee | `budi@dexa.co.id` | `Rahasia#2026` |
+
+## Step 7 - Start both apps
 
 Use two terminals. In both, do Step 4 first. The apps read `PORT_AUTH` (3001)
 and `PORT_ATTENDANCE` (3002) from `.env`, so the ports match the Vite proxy.
@@ -143,7 +166,7 @@ curl -i http://localhost:3002/health
 `503` means the database is not reachable. Check that Oracle is up and that
 `DB_HOST` is `localhost`.
 
-## Step 7 - Start the React app
+## Step 8 - Start the React app
 
 Terminal C:
 
@@ -158,7 +181,7 @@ Vite sends `/api/auth`, `/api/employees`, `/api/positions` and `/api/docs` to
 3001, and `/api/attendance` and `/api/notifications` to 3002. To use other
 ports, start Vite with `VITE_AUTH_URL` or `VITE_ATTENDANCE_URL` set.
 
-## Step 8 - Stop everything
+## Step 9 - Stop everything
 
 ```bash
 docker stop flexiattend-oracle      # data stays in the volume

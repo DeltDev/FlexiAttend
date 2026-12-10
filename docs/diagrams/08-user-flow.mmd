@@ -1,6 +1,6 @@
 flowchart TD
     START(["Open app"]) --> AUTH{"Valid token?"}
-    AUTH -->|"no"| LOGIN["Login screen<br/>email/NIK + password"]
+    AUTH -->|"no"| LOGIN["Login screen<br/>email + password"]
     AUTH -->|"yes"| ROLE{"Role?"}
 
     LOGIN --> CRED{"Credentials valid?"}

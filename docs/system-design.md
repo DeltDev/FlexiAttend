@@ -15,7 +15,7 @@
 
 | # | Capability | Owner |
 |---|---|---|
-| 1 | Login with email/NIK + password, JWT session, role-based access | Employee, HRD Admin |
+| 1 | Login with email + password, JWT session, role-based access | Employee, HRD Admin |
 | 2 | WFH check-in that captures server date & time and a photo as proof | Employee |
 | 3 | Check-out with optional second photo, worked-duration calculation | Employee |
 | 4 | Own attendance history with date filter and photo preview | Employee |
@@ -99,7 +99,7 @@ Priority: **M** = must (graded objective), **S** = should, **C** = could (stretc
 
 | ID | Requirement | Pri |
 |---|---|---|
-| FR-A1 | A user logs in with email *or* NIK plus password and receives a JWT (8h) with the user profile and role. | M |
+| FR-A1 | A user logs in with e-mail plus password and receives a JWT (8h) with the user profile and role. | M |
 | FR-A2 | Invalid credentials return 401 with one generic message; the response must not reveal whether the account exists. | M |
 | FR-A3 | A deactivated account is refused with 403 even when the password is correct. | M |
 | FR-A4 | After 5 failed attempts from one identifier/IP within 15 minutes, further attempts return 429. | S |
@@ -111,12 +111,12 @@ Priority: **M** = must (graded objective), **S** = should, **C** = could (stretc
 
 | ID | Requirement | Pri |
 |---|---|---|
-| FR-E1 | HRD lists employees with search (name, NIK, email), filters (position, employment status), sorting and pagination (default 20). | M |
+| FR-E1 | HRD lists employees with search (name, email), filters (position, employment status), sorting and pagination (default 20). | M |
 | FR-E2 | HRD creates an employee together with a linked `EMPLOYEE` account and temporary password. | M |
 | FR-E3 | HRD updates name, e-mail, phone, position, join date and employment status. | M |
 | FR-E4 | HRD opens an employee detail page showing profile data and an attendance summary. | M |
 | FR-E5 | Deactivating an employee blocks future logins while keeping historical attendance intact. | S |
-| FR-E6 | E-mail and NIK are unique; validation errors are returned per field and rendered inline on the form. | M |
+| FR-E6 | E-mail is unique; validation errors are returned per field and rendered inline on the form. | M |
 | FR-E7 | Positions exist as reference data (seeded), selectable in the employee form. | M |
 
 ### WFH attendance (employee)
@@ -273,9 +273,9 @@ sequenceDiagram
     participant W as React SPA
     participant A as auth-employee :3001
     participant D as Oracle
-    U->>W: email/NIK + password
+    U->>W: email + password
     W->>A: POST /auth/login
-    A->>D: SELECT user by email or nik
+    A->>D: SELECT user by email
     D-->>A: user row (hash, role, is_active)
     alt invalid credentials
         A-->>W: 401 generic message
@@ -333,7 +333,6 @@ erDiagram
     USERS {
         char36 id PK
         varchar2_150 email UK
-        varchar2_30 nik UK
         varchar2_255 password_hash
         varchar2_20 role "EMPLOYEE | HRD_ADMIN (CHECK)"
         number1 is_active
@@ -388,7 +387,7 @@ erDiagram
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `users` | Credentials and role; one login identity | `email` unique, `nik` unique, `role`, `is_active` |
+| `users` | Credentials and role; one login identity | `email` unique, `role`, `is_active` |
 | `employees` | HR profile of a staff member | `user_id` unique FK, `position_id`, `employment_status` |
 | `positions` | Reference data | `code` unique |
 | `attendances` | One row per employee per work date | unique `(employee_id, work_date)`, `check_in_at`, `check_out_at`, `duration_minutes`, `status`, `note` |
@@ -402,7 +401,7 @@ erDiagram
 | `idx_attendance_employee_date` | `(employee_id, work_date DESC)` | Employee history queries |
 | `idx_attendance_date` | `(work_date, status)` | HRD monitoring by date range + status |
 | `idx_employee_name` | `(full_name)` | HRD search; prefix match |
-| `uk_user_email`, `uk_user_nik` | `UNIQUE` | Login uniqueness (FR-E6) |
+| `uk_user_email` | `UNIQUE` | Login uniqueness (FR-E6) |
 | `fk_employee_user` | `user_id → users.id` `ON DELETE NO ACTION` | An account cannot silently vanish (Oracle has no `RESTRICT`) |
 | `fk_employee_position` | `position_id → positions.id` `ON DELETE NO ACTION` | Reference integrity |
 | `fk_attendance_employee` | `→ employees.id` `ON DELETE CASCADE` | Deleting a staff record removes its history |
@@ -456,7 +455,7 @@ flowchart TD
     D3[("D3 · attendances<br/>attendance_photos")]
     D4[("D4 · photo storage")]
 
-    E -->|"email/nik + password"| P1
+    E -->|"email + password"| P1
     H -->|"email + password"| P1
     P1 -->|"token + role"| E
     P1 -->|"token + role"| H
@@ -490,7 +489,7 @@ flowchart TD
 | Process | Input | Output | Rules |
 |---|---|---|---|
 | 1.0 Authenticate & authorise | credentials, bearer token | JWT, role, 401/403 | Generic 401; inactive → 403; throttle 5/15 min; every downstream call re-validates the token |
-| 2.0 Manage employee master data | employee form payload | created/updated employee + account | Unique email & NIK; position must exist; HRD role only |
+| 2.0 Manage employee master data | employee form payload | created/updated employee + account | Unique email; position must exist; HRD role only |
 | 3.0 Record WFH attendance | photo + action (check-in/out) | attendance record | Server clock only; one record per work date; 409 on duplicate; `LATE` after 09:00; check-out requires check-in |
 | 4.0 Monitor attendance | filters | paginated rows + summary | Read-only for HRD; no write route exists; pagination ≤ 100 per page |
 | 5.0 Serve photo proof | photo id + requester identity | image stream | Owner or HRD only; no directory listing; `Cache-Control: private` |
@@ -499,7 +498,7 @@ flowchart TD
 
 | Flow | Payload | Validation |
 |---|---|---|
-| credentials | `{ identifier, password }` | identifier = email or NIK, password ≥ 8 |
+| credentials | `{ identifier, password }` | identifier = email, password ≥ 8 |
 | check-in request | multipart: `photo`, optional `note` | MIME jpeg/png, ≤ 5 MB, magic-byte check |
 | attendance record | `{ id, employeeId, workDate, checkInAt, checkOutAt, status, durationMinutes, photoUrl }` | server-generated |
 | monitoring filter | `{ from, to, employeeId?, status?, page, pageSize }` | `from ≤ to`, range ≤ 366 days |
@@ -601,7 +600,7 @@ flowchart LR
 ```mermaid
 flowchart TD
     START(["Open app"]) --> AUTH{"Valid token?"}
-    AUTH -->|"no"| LOGIN["Login screen<br/>email/NIK + password"]
+    AUTH -->|"no"| LOGIN["Login screen<br/>email + password"]
     AUTH -->|"yes"| ROLE{"Role?"}
 
     LOGIN --> CRED{"Credentials valid?"}
@@ -685,7 +684,6 @@ classDiagram
     class User {
         +UUID id
         +string email
-        +string nik
         +string passwordHash
         +Role role
         +bool isActive
@@ -808,7 +806,7 @@ classDiagram
 |---|---|
 | Credential check + JWT issue | `AuthService.login` |
 | Role enforcement | `RolesGuard.canActivate` |
-| Unique email/NIK | `EmployeesService.create/update` (+ DB constraint) |
+| Unique email | `EmployeesService.create/update` (+ DB constraint) |
 | Employee + account creation | `EmployeesService.create` → `UsersService.createAccount` |
 | One attendance per day | `AttendanceService.checkIn` (+ `uq_attendance_day`) |
 | Late detection | `AttendanceService.checkIn` using `now` in Asia/Jakarta vs `WORK_START` |

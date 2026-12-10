@@ -41,7 +41,7 @@ that every story maps to something, without inventing endpoints that nobody call
 | 401 | Missing, malformed, expired or revoked-by-deactivation token; also failed login |
 | 403 | Valid token, wrong role; also login of an inactive account |
 | 404 | Id not found, photo not found, unknown route |
-| 409 | Business conflict: duplicate check-in, check-out without check-in, duplicate email/NIK |
+| 409 | Business conflict: duplicate check-in, check-out without check-in, duplicate email |
 | 429 | Login throttle exceeded |
 | 500 | Unhandled server error, storage write failure |
 | 503 | Database unreachable (`/health` only) |
@@ -169,7 +169,7 @@ Contract requirements every endpoint in this document inherits:
 
 ## EPIC 2 — Authentication & RBAC
 
-### US-2.1 (KAN-11) — Feature: login with email **or** NIK
+### US-2.1 (KAN-11) — Feature: login with email
 
 One identifier field, so the employee never chooses between two login forms.
 
@@ -179,7 +179,7 @@ One identifier field, so the employee never chooses between two login forms.
 |---|---|
 | Auth | Public (`@Public()`) |
 | Throttle | 5 failed attempts per identifier **and** per IP in 15 minutes → `429` (FR-A4) |
-| Requirements | `identifier` matched against `email` **or** `nik` (case-insensitive for email); `bcrypt.compare` against `users.password_hash`; reject early when `is_active = 0`; on success sign JWT `{sub, role, employeeId}` (8 h) and stamp `last_login_at`; never log the password or the hash; one generic 401 message so the response cannot be used to enumerate accounts |
+| Requirements | `identifier` matched against `email` (case-insensitive); `bcrypt.compare` against `users.password_hash`; reject early when `is_active = 0`; on success sign JWT `{sub, role, employeeId}` (8 h) and stamp `last_login_at`; never log the password or the hash; one generic 401 message so the response cannot be used to enumerate accounts |
 
 **Request**
 
@@ -200,7 +200,6 @@ Validation: `identifier` string 3–150; `password` string 8–72; both required
   "user": {
     "id": "8f14e45f-ceea-467a-9c05-4f0f0f1a2b3c",
     "email": "budi@dexa.co.id",
-    "nik": "3171234567890001",
     "role": "EMPLOYEE",
     "employeeId": "0d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
     "fullName": "Budi Santoso"
@@ -213,7 +212,7 @@ Validation: `identifier` string 3–150; `password` string 8–72; both required
 | Case | From | Code | `message` |
 |---|---|---|---|
 | Missing/empty `identifier` or `password`; password < 8 chars; unknown field | input | 400 | `["identifier harus diisi"]`, `["password minimal 8 karakter"]`, `["property email should not exist"]` |
-| Unknown identifier, or wrong password (same answer) | input | 401 | `["Email/NIK atau password salah"]` |
+| Unknown identifier, or wrong password (same answer) | input | 401 | `["Email atau password salah"]` |
 | Account exists but `is_active = 0` | input | 403 | `["Akun Anda tidak aktif. Hubungi HRD."]` |
 | 6th failed attempt in 15 min for that identifier/IP | input | 429 | `["Terlalu banyak percobaan login. Coba lagi dalam 15 menit."]` |
 | `employee` row missing for an `EMPLOYEE` account (data defect) | server | 500 | `["Terjadi kesalahan pada server"]` |
@@ -254,7 +253,6 @@ Global `JwtAuthGuard` + `RolesGuard`, with `@Public()` as the only opt-out. Endp
 {
   "id": "8f14e45f-ceea-467a-9c05-4f0f0f1a2b3c",
   "email": "budi@dexa.co.id",
-  "nik": "3171234567890001",
   "role": "EMPLOYEE",
   "isActive": true,
   "employee": {
@@ -310,7 +308,7 @@ All five endpoints sit behind `@Roles('HRD_ADMIN')`.
 | | |
 |---|---|
 | Auth | Bearer, `HRD_ADMIN` |
-| Requirements | All filtering/paging/sorting **server-side**; search matches `full_name` or `nik` (case-insensitive, prefix/contains); position filter via join; single query with `LEFT JOIN positions` so the table needs no second request; `limit` capped at 100 so a client cannot pull the dataset |
+| Requirements | All filtering/paging/sorting **server-side**; search matches `full_name` or `email` (case-insensitive, prefix/contains); position filter via join; single query with `LEFT JOIN positions` so the table needs no second request; `limit` capped at 100 so a client cannot pull the dataset |
 
 **Query**
 
@@ -321,7 +319,7 @@ All five endpoints sit behind `@Roles('HRD_ADMIN')`.
 | `status` | enum | — | `ACTIVE` \| `INACTIVE` |
 | `page` | int | 1 | ≥ 1 |
 | `limit` | int | 20 | 1–100 |
-| `sort` | enum | `fullName` | `fullName` \| `nik` \| `joinedAt` \| `createdAt` |
+| `sort` | enum | `fullName` | `fullName` \| `email` \| `joinedAt` \| `createdAt` |
 | `order` | enum | `asc` | `asc` \| `desc` |
 
 **Success — 200**
@@ -332,7 +330,6 @@ All five endpoints sit behind `@Roles('HRD_ADMIN')`.
     {
       "id": "0d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
       "fullName": "Budi Santoso",
-      "nik": "3171234567890001",
       "email": "budi@dexa.co.id",
       "position": { "id": "a1b2c3d4-...", "code": "ENG", "name": "Engineering" },
       "employmentStatus": "ACTIVE",
@@ -385,7 +382,7 @@ no `POST/PUT/DELETE /positions`, because positions are seeded, not edited by HRD
 | | |
 |---|---|
 | Auth | Bearer, `HRD_ADMIN` |
-| Requirements | One TypeORM transaction covering `users` + `employees` (all-or-nothing); role fixed to `EMPLOYEE` (HRD accounts only come from the seed); `email` and `nik` stored on `users` because they are the login identifiers; temporary password from `crypto.randomBytes` (12 chars, mixed classes, satisfies the Oracle password rules), bcrypt-hashed (cost ≥ 10) and returned **once**; `is_active = 1`; `employee_id` echoed in the response for the detail link |
+| Requirements | One TypeORM transaction covering `users` + `employees` (all-or-nothing); role fixed to `EMPLOYEE` (HRD accounts only come from the seed); `email` stored on `users` because it is the login identifier; temporary password from `crypto.randomBytes` (12 chars, mixed classes, satisfies the Oracle password rules), bcrypt-hashed (cost ≥ 10) and returned **once**; `is_active = 1`; `employee_id` echoed in the response for the detail link |
 
 **Request**
 
@@ -393,7 +390,6 @@ no `POST/PUT/DELETE /positions`, because positions are seeded, not edited by HRD
 {
   "fullName": "Siti Aminah",
   "email": "siti.aminah@dexa.co.id",
-  "nik": "3171234567890002",
   "positionId": "a1b2c3d4-...",
   "employmentStatus": "ACTIVE",
   "phone": "081298765432",
@@ -405,7 +401,6 @@ no `POST/PUT/DELETE /positions`, because positions are seeded, not edited by HRD
 |---|---|
 | `fullName` | required, 2–120 |
 | `email` | required, valid email, ≤ 150, lower-cased |
-| `nik` | required, exactly 16 digits |
 | `positionId` | required, UUID, must exist in `positions` |
 | `employmentStatus` | optional, `ACTIVE` (default) \| `INACTIVE` |
 | `phone` | optional, ≤ 20, digits/`+`/`-`/space |
@@ -418,7 +413,6 @@ no `POST/PUT/DELETE /positions`, because positions are seeded, not edited by HRD
   "employee": {
     "id": "5b6c7d8e-...",
     "fullName": "Siti Aminah",
-    "nik": "3171234567890002",
     "email": "siti.aminah@dexa.co.id",
     "position": { "id": "a1b2c3d4-...", "code": "ENG", "name": "Engineering" },
     "employmentStatus": "ACTIVE",
@@ -426,7 +420,7 @@ no `POST/PUT/DELETE /positions`, because positions are seeded, not edited by HRD
     "joinedAt": "2026-12-01",
     "isActive": true
   },
-  "user": { "id": "9c8b7a6f-...", "email": "siti.aminah@dexa.co.id", "nik": "3171234567890002", "role": "EMPLOYEE" },
+  "user": { "id": "9c8b7a6f-...", "email": "siti.aminah@dexa.co.id", "role": "EMPLOYEE" },
   "temporaryPassword": "k7Rq#m2Vx9Lp"
 }
 ```
@@ -435,12 +429,10 @@ no `POST/PUT/DELETE /positions`, because positions are seeded, not edited by HRD
 
 | Case | From | Code | `message` |
 |---|---|---|---|
-| Missing `fullName`/`email`/`nik`/`positionId` | input | 400 | `["fullName harus diisi"]` … |
-| Bad email format, `nik` not 16 digits, `fullName` 1 char, future `joinedAt`, bad enum | input | 400 | `["nik harus terdiri dari 16 digit"]`, `["tanggal bergabung tidak boleh di masa depan"]` |
+| Missing `fullName`/`email`/`positionId` | input | 400 | `["fullName harus diisi"]` … |
+| Bad email format, `fullName` 1 char, future `joinedAt`, bad enum | input | 400 | `["tanggal bergabung tidak boleh di masa depan"]` |
 | `positionId` is a well-formed UUID with no row | input | 400 | `["posisi tidak ditemukan"]` (a field error the form can attach to the select — not a 404, because the *request* is what is wrong) |
 | Email already used | input | 409 | `["Email sudah terdaftar"]` |
-| NIK already used | input | 409 | `["NIK sudah terdaftar"]` |
-| Both clash | input | 409 | `["Email sudah terdaftar", "NIK sudah terdaftar"]` (two entries — the form attaches both) |
 | Race: two requests insert the same email (unique violation `ORA-00001`) | input | 409 | mapped from the constraint name, not leaked as 500 |
 | No token / expired | access | 401 | as US-2.3 |
 | `EMPLOYEE` token | access | 403 | `["Anda tidak memiliki akses untuk aksi ini"]` |
@@ -460,7 +452,7 @@ no `POST/PUT/DELETE /positions`, because positions are seeded, not edited by HRD
 | | |
 |---|---|
 | Auth | Bearer, `HRD_ADMIN` |
-| Requirements | Allow-list only: `fullName`, `email`, `nik`, `positionId`, `employmentStatus`, `phone`, `joinedAt`. Attendance columns do not exist on this DTO, so they cannot be patched. Email/NIK uniqueness ignores the current row. Setting `employmentStatus: "INACTIVE"` also sets `users.is_active = 0` in the same transaction, so the next login attempt returns 403 (FR-E5). Whitelisted body: unknown keys are stripped, never written |
+| Requirements | Allow-list only: `fullName`, `email`, `positionId`, `employmentStatus`, `phone`, `joinedAt`. Attendance columns do not exist on this DTO, so they cannot be patched. Email uniqueness ignores the current row. Setting `employmentStatus: "INACTIVE"` also sets `users.is_active = 0` in the same transaction, so the next login attempt returns 403 (FR-E5). Whitelisted body: unknown keys are stripped, never written |
 
 **Request** (partial body is fine; omitted fields keep their value)
 
@@ -475,10 +467,10 @@ no `POST/PUT/DELETE /positions`, because positions are seeded, not edited by HRD
 | Case | From | Code | `message` |
 |---|---|---|---|
 | `id` not a UUID | input | 400 | `["id harus berupa UUID"]` |
-| Field validation fails (email format, nik length, empty `fullName`) | input | 400 | per-field, as US-3.2 |
+| Field validation fails (email format, empty `fullName`) | input | 400 | per-field, as US-3.2 |
 | Unknown `positionId` | input | 400 | `["posisi tidak ditemukan"]` |
 | No employee with that id | input | 404 | `["Karyawan tidak ditemukan"]` |
-| Email/NIK taken by a *different* employee | input | 409 | `["Email sudah terdaftar"]` / `["NIK sudah terdaftar"]` |
+| Email taken by a *different* employee | input | 409 | `["Email sudah terdaftar"]` |
 | Body contains `workDate`, `status`, `checkInAt`, `role`, `password` | input | 400 (with `forbidNonWhitelisted`) **or** silently ignored (with stripping) — pick one per environment and document it | `["property workDate should not exist"]` |
 | No token | access | 401 | as US-2.3 |
 | `EMPLOYEE` token | access | 403 | `["Anda tidak memiliki akses untuk aksi ini"]` |
@@ -528,7 +520,6 @@ The statement grades "full CRUD"; attendance history must survive, so delete mea
 {
   "id": "0d1c2b3a-...",
   "fullName": "Budi Santoso",
-  "nik": "3171234567890001",
   "email": "budi@dexa.co.id",
   "position": { "id": "a1b2c3d4-...", "code": "ENG", "name": "Engineering" },
   "employmentStatus": "ACTIVE",
@@ -787,7 +778,7 @@ One route for both roles (owner or HRD) — the single place where photo access 
 | | |
 |---|---|
 | Auth | Bearer, `HRD_ADMIN` |
-| Requirements | Filters on `work_date` (never on the UTC timestamp) + `employeeId` + `status`; paginated and sorted server-side; employee name/NIK joined for the table; `idx_attendance_date` used; p95 ≤ 300 ms (NFR-P1); **no write route exists for HRD** on this service — a `POST/PATCH/DELETE /attendance` from HRD must yield 403, not 404 |
+| Requirements | Filters on `work_date` (never on the UTC timestamp) + `employeeId` + `status`; paginated and sorted server-side; employee name joined for the table; `idx_attendance_date` used; p95 ≤ 300 ms (NFR-P1); **no write route exists for HRD** on this service — a `POST/PATCH/DELETE /attendance` from HRD must yield 403, not 404 |
 | Cross-service read | the attendance service reads `employees`/`positions` read-only through a lookup service (no writes across the boundary) |
 
 **Query:** `from`, `to` (default = today), `employeeId` (uuid), `status` (`PRESENT|LATE`), `page`, `limit` (1–100, default 20), `sort` (`workDate|checkInAt|status`, default `workDate`), `order`.
@@ -804,7 +795,7 @@ One route for both roles (owner or HRD) — the single place where photo access 
       "checkOutAt": null,
       "durationMinutes": null,
       "status": "LATE",
-      "employee": { "id": "0d1c2b3a-...", "fullName": "Budi Santoso", "nik": "3171234567890001", "position": "Engineering" },
+      "employee": { "id": "0d1c2b3a-...", "fullName": "Budi Santoso", "position": "Engineering" },
       "photos": [ { "kind": "CHECK_IN", "url": "/api/attendance/2f9a8b7c-.../photos/CHECK_IN", "mimeType": "image/jpeg", "sizeBytes": 812345 } ]
     }
   ],
@@ -832,7 +823,7 @@ One route for both roles (owner or HRD) — the single place where photo access 
 | | |
 |---|---|
 | Auth | Bearer; `HRD_ADMIN` any record, `EMPLOYEE` own record only (403 otherwise) |
-| Requirements | Record + employee identity (name, NIK, position) + `photos[]` by kind; one ownership helper shared with the photo route so access is decided in one place; times, `durationMinutes` and `status` always returned even when a photo is missing |
+| Requirements | Record + employee identity (name, position) + `photos[]` by kind; one ownership helper shared with the photo route so access is decided in one place; times, `durationMinutes` and `status` always returned even when a photo is missing |
 
 **Success — 200**
 
@@ -845,7 +836,7 @@ One route for both roles (owner or HRD) — the single place where photo access 
   "durationMinutes": null,
   "status": "LATE",
   "note": "WFH dari Jakarta Selatan",
-  "employee": { "id": "0d1c2b3a-...", "fullName": "Budi Santoso", "nik": "3171234567890001", "position": "Engineering" },
+  "employee": { "id": "0d1c2b3a-...", "fullName": "Budi Santoso", "position": "Engineering" },
   "photos": [ { "kind": "CHECK_IN", "url": "/api/attendance/2f9a8b7c-.../photos/CHECK_IN", "mimeType": "image/jpeg", "sizeBytes": 812345 } ]
 }
 ```
