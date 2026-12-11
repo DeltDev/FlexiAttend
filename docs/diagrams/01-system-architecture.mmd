@@ -1,6 +1,6 @@
 flowchart TB
     subgraph Client["Client tier"]
-        SPA["React SPA (Vite + TS)<br/>Tailwind · TanStack Query · React Router"]
+        SPA["React SPA (Vite + TS)<br/>Mantine · React Router"]
     end
 
     subgraph Edge["Edge"]
@@ -21,14 +21,14 @@ flowchart TB
         MC["MonitoringController<br/>GET /attendance · /attendance/:id<br/>GET /attendance/summary (HRD)"]
         TS["AttendanceService<br/>one-per-day · late calc"]
         MS["MonitoringService"]
-        ST["StorageService interface<br/>LocalDiskStorage | S3Storage"]
+        ST["StorageService<br/>local disk under /app/uploads"]
         TC --> TS
         MC --> MS
         TS --> ST
     end
 
     DB[("Oracle Database 23ai Free<br/>users · employees · attendances")]
-    FS[("Photo storage<br/>disk volume or S3 bucket")]
+    FS[("Photo storage<br/>named docker volume")]
     JWT{{"JWT HS256<br/>shared secret in libs/common"}}
 
     SPA -->|"HTTPS + Bearer token"| NGX

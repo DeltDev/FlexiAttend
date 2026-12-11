@@ -52,7 +52,8 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      PORT: "3001"
+      # The app reads PORT_AUTH only; PORT here would be ignored.
+      PORT_AUTH: "${PORT_AUTH:-3001}"
     depends_on:
       db:
         condition: service_healthy
@@ -80,7 +81,8 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      PORT: "3002"
+      # The app reads PORT_ATTENDANCE only; PORT here would be ignored.
+      PORT_ATTENDANCE: "${PORT_ATTENDANCE:-3002}"
     depends_on:
       db:
         condition: service_healthy

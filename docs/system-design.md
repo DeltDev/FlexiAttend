@@ -40,12 +40,12 @@ GPS/geofencing, payroll integration, mobile apps, Excel export, self-registratio
 
 | Layer | Decision | Why |
 |---|---|---|
-| Backend | NestJS 10 + TypeScript, monorepo | Mandated by the test |
+| Backend | NestJS 12 + TypeScript, monorepo | Mandated by the test |
 | Services | `auth-employee` (:3001), `attendance` (:3002), shared `libs/common` | Satisfies the "microservices concept" objective with a real boundary, not a fake one |
 | Database | Oracle Database 23ai Free (AL32UTF8, `oracledb` driver) + TypeORM entities/migrations | "Prefer Oracle, MySQL"; Oracle is the chosen target and migrations prove a designed schema |
 | Auth | JWT HS256, 8h expiry, `role` claim, bcrypt hashing | Stateless, simple, reviewable |
-| Frontend | React 18 + Vite + TypeScript + Tailwind, TanStack Query, React Router | Mandated React; hand-built components satisfy the "custom component" objective |
-| Storage | `StorageService` interface → `LocalDiskStorage` now, `S3Storage` later | Pluggable, keeps the test runnable offline |
+| Frontend | React 19 + Vite + TypeScript + Mantine 8 + React Router | Mandated React; the shared components in `src/components` sit on Mantine primitives |
+| Storage | `StorageService` on the local disk volume, behind the service class | Keeps the test runnable offline; no cloud bucket is configured |
 | Runtime | Docker Compose (Oracle Free + both services), Node 20 LTS | One command to run the whole stack |
 
 ## 4. Glossary
@@ -196,7 +196,7 @@ Priority: **M** = must (graded objective), **S** = should, **C** = could (stretc
 ```mermaid
 flowchart TB
     subgraph Client["Client tier"]
-        SPA["React SPA (Vite + TS)<br/>Tailwind · TanStack Query · React Router"]
+        SPA["React SPA (Vite + TS)<br/>Mantine · React Router"]
     end
 
     subgraph Edge["Edge"]
@@ -217,14 +217,14 @@ flowchart TB
         MC["MonitoringController<br/>GET /attendance · /attendance/:id<br/>GET /attendance/summary (HRD)"]
         TS["AttendanceService<br/>one-per-day · late calc"]
         MS["MonitoringService"]
-        ST["StorageService interface<br/>LocalDiskStorage | S3Storage"]
+        ST["StorageService<br/>local disk under /app/uploads"]
         TC --> TS
         MC --> MS
         TS --> ST
     end
 
     DB[("Oracle Database 23ai Free<br/>users · employees · attendances")]
-    FS[("Photo storage<br/>disk volume or S3 bucket")]
+    FS[("Photo storage<br/>named docker volume")]
     JWT{{"JWT HS256<br/>shared secret in libs/common"}}
 
     SPA -->|"HTTPS + Bearer token"| NGX
@@ -757,13 +757,10 @@ classDiagram
         +dailySummary(date) SummaryDto
     }
     class StorageService {
-        <<interface>>
-        +put(key, buffer, mime) string
-        +stream(key) Readable
+        +save(employeeId, workDate, file) SavedFile
+        +resolveKey(key) string
         +remove(key) void
     }
-    class LocalDiskStorageService
-    class S3StorageService
 
     class JwtAuthGuard {
         +canActivate(ctx) bool
@@ -783,8 +780,6 @@ classDiagram
     AttendanceService ..> Attendance
     AttendanceService ..> StorageService
     MonitoringService ..> Attendance
-    LocalDiskStorageService ..|> StorageService
-    S3StorageService ..|> StorageService
     JwtAuthGuard ..> User
     RolesGuard ..> User
 ```
@@ -796,9 +791,9 @@ classDiagram
 | Entities (TypeORM) | `User`, `Employee`, `Position`, `Attendance`, `AttendancePhoto` | One class per table; relations declared with decorators |
 | Controllers | `AuthController`, `EmployeesController`, `AttendanceController`, `MonitoringController`, `PhotoController` | Thin: validate DTO → call service → map to response DTO |
 | Services | `AuthService`, `EmployeesService`, `AttendanceService`, `MonitoringService` | Hold the rules: uniqueness, one-per-day, late threshold, duration |
-| Guards / interceptors | `JwtAuthGuard`, `RolesGuard`, `HttpExceptionFilter`, `LoggingInterceptor` | Shared in `libs/common` |
-| Storage | `StorageService` (interface), `LocalDiskStorageService`, `S3StorageService` | Injected by token; swap by env `STORAGE_DRIVER` |
-| DTOs | `LoginDto`, `CreateEmployeeDto`, `UpdateEmployeeDto`, `EmployeeFilterDto`, `AttendanceFilterDto`, `CheckInDto` | `class-validator` + `Swagger` metadata, shared types mirrored in the frontend |
+| Guards / interceptors | `JwtAuthGuard`, `RolesGuard`, `AllExceptionsFilter` | Shared in `libs/common` |
+| Storage | `StorageService` | One local-disk implementation; the volume is mounted at `/app/uploads` |
+| DTOs | `LoginDto`, `CreateEmployeeDto`, `UpdateEmployeeDto`, `EmployeeFilterDto`, `MonitoringFilterDto`, `CheckInDto` | `class-validator` + `Swagger` metadata; the SPA reads the generated contract |
 
 ### Rule placement (where each requirement lives)
 

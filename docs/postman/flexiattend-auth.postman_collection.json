@@ -7,7 +7,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:3001"
+      "value": "http://localhost:8080/api"
     },
     {
       "key": "accessToken",
@@ -159,6 +159,267 @@
               ]
             },
             "description": "No session store exists, so this is a 204 no-op for client symmetry. The token is discarded by the SPA; the server keeps no blacklist."
+          },
+          "response": [],
+          "_service": "auth"
+        },
+        {
+          "name": "List employees with search, filter, sort and paging",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "Case-insensitive match on full name OR e-mail.",
+                  "disabled": true
+                },
+                {
+                  "key": "positionId",
+                  "value": "",
+                  "description": "Filter by position. An unknown id returns an empty list.",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "order",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Capped at 100 on the server (D1).",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "All filtering, sorting and paging run in Oracle. `search` matches the full name or the e-mail, case-insensitively. `limit` is capped at 100. An unknown `positionId` returns an empty list, not an error."
+          },
+          "response": [],
+          "_service": "auth"
+        },
+        {
+          "name": "Create an employee and the linked login account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nadia Putri\",\n  \"email\": \"nadia.putri@dexa.co.id\",\n  \"positionId\": \"a1b2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d\",\n  \"joinedAt\": \"2026-01-06\",\n  \"phone\": \"081234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "One transaction writes USERS and EMPLOYEES. The server generates a 12-character temporary password and returns it once in this response; it is never stored in clear text. A duplicate e-mail is refused with 400."
+          },
+          "response": [],
+          "_service": "auth"
+        },
+        {
+          "name": "Employee detail with the attendance summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{id}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{id}"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "",
+                  "description": "Defaults to the first day of this month.",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "",
+                  "description": "Defaults to the last day of this month.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Defaults to the current month. `from`/`to` are Jakarta dates, `from <= to`, span at most 366 days. The summary is a read-only aggregate over ATTENDANCES."
+          },
+          "response": [],
+          "_service": "auth"
+        },
+        {
+          "name": "Update employee master data",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{id}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{id}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nadia Putri\",\n  \"email\": \"nadia.putri@dexa.co.id\",\n  \"positionId\": \"a1b2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d\",\n  \"joinedAt\": \"2026-01-06\",\n  \"phone\": \"081234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Every field is optional. An e-mail change or a status change also writes the linked USERS row, in the same transaction."
+          },
+          "response": [],
+          "_service": "auth"
+        },
+        {
+          "name": "Deactivate an employee",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{id}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{id}"
+              ]
+            },
+            "description": "Soft delete: EMPLOYEES.employmentStatus becomes INACTIVE and USERS.isActive becomes 0, so the account cannot log in but the history survives. There is no hard delete."
+          },
+          "response": [],
+          "_service": "auth"
+        },
+        {
+          "name": "List every position, ordered by name",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/positions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "positions"
+              ]
+            },
+            "description": "Read-only reference data for the employee filter and the create/edit forms. There is no POST, PUT or DELETE on purpose: positions are seeded by migration 004."
           },
           "response": [],
           "_service": "auth"

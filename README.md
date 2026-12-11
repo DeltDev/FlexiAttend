@@ -1,30 +1,39 @@
 # FlexiAttend
 
-Flexible attendance app. Oracle + two NestJS apps + one nginx gateway, started
-with one command.
+WFH attendance for a small company. An employee checks in with a photo, checks
+out later, and reads their own history. HRD reads every record and the daily
+totals, and cannot change anything.
 
-```
-.
-|-- docker-compose.yml          the whole stack
-|-- .env.example                every key the stack reads
-|-- docker/nginx/default.conf   gateway routing on port 8080
-|-- docker/oracle/setup/        creates the DEXA_DATA tablespace and dexa user
-|-- flexi-attend-backend/       monorepo: apps/auth-employee, apps/attendance, libs/common
-|-- FlexiAttend-frontend/       SPA
-`-- docs/                       API contract and system design
-```
+Two roles, one React app, two NestJS services, one Oracle database. One command
+starts the stack.
+
+- Verified objectives and demo path: [docs/verification.md](docs/verification.md)
+- Screens of both roles: [docs/screenshots](docs/screenshots)
+- API contract: <http://localhost:8080/api/docs>
+- System design: [docs/system-design.md](docs/system-design.md)
+
+## Stack and why
+
+| Layer | Choice | Why |
+|---|---|---|
+| Database | Oracle 26ai Free | The statement prefers Oracle. The schema uses tables, foreign keys and CHECK constraints, applied by SQL migrations. |
+| Backend | NestJS 12 + TypeScript, monorepo | Mandated stack. One shared library holds the guards, the error envelope and the clock. |
+| Services | `auth-employee` (login + employee data), `attendance` (attendance + monitoring) | A real service split: separate apps, separate databases reads, one public gateway. |
+| Frontend | React 19 + Vite + TypeScript + Mantine 8 | Mandated React. The shared components live in `src/components`; the pages use them. |
+| Gateway | nginx on port 8080 | One origin for the browser. `/api/*` is routed by path, so no screen holds a host name. |
 
 ## Quickstart
 
 Needs Docker Desktop (Linux containers, 4 GB RAM or more) and pnpm 10.
+Oracle needs about one minute to start, and its image is about 2.7 GB.
 
-**1. Create your environment file**
+**1. Environment file**
 
 ```bash
 cp .env.example .env
 ```
 
-The defaults work as they are. Change `JWT_SECRET` before you share the stack.
+The defaults work. Change `JWT_SECRET` before you share the stack.
 
 **2. Start the stack**
 
@@ -32,11 +41,11 @@ The defaults work as they are. Change `JWT_SECRET` before you share the stack.
 docker compose up -d
 ```
 
-Wait for `docker compose ps` to show `db`, `auth-service`, `attendance-service`
-and `web` as `healthy`. That is the only command you need. Compose starts the
-database first, then both apps, then the gateway.
+Wait until `docker compose ps` shows `db`, `auth`, `attendance` and `web` as
+`healthy`. Follow the boot with `docker compose logs -f db` if the first run
+feels slow; that is the Oracle warm-up, not a hang.
 
-**3. Run the database migration**
+**3. Create the schema and the demo data**
 
 ```bash
 cd flexi-attend-backend
@@ -45,76 +54,219 @@ pnpm migration:run
 pnpm seed
 ```
 
-This runs `migrations/run-migrations.sh` against the Oracle container. It
-applies the four SQL files, seeds the position reference data, and then
-checks that the five tables and their key columns exist. The script does not
-use docker compose, so it works for the stack and for a host-only run. Set
-`ORACLE_CONTAINER` if your container has another name.
+`migration:run` applies the SQL files, the position reference data and a check
+of the five tables. `seed` fills one HRD admin, five employees across the five
+positions, and ten weekdays of attendance with late, open and missing days. It
+clears the four demo tables first, so it is safe to run again.
 
-`pnpm seed` then fills the demo data: one HRD admin, five employees and two
-weeks of attendance with a late day and two missing days. It clears the four
-demo tables first, so you can run it again at any time. It does not touch
-`positions`. Log in as `hrd@dexa.co.id` or `budi@dexa.co.id`; the password for
-every seed account is `Rahasia#2026`.
+The seed writes its proof images to `flexi-attend-backend/uploads/seed` on the
+host. Copy them into the photo volume so every seeded proof opens:
+
+```bash
+docker cp flexi-attend-backend/uploads/seed/. flexiattend-attendance:/app/uploads/seed
+```
 
 **4. Open the app**
 
 | What | Address |
-| --- | --- |
+|---|---|
+| App | <http://localhost:8080> |
 | Auth service health | <http://localhost:8080/health> |
 | Attendance service health | <http://localhost:8080/health/attendance> |
-| API (both apps) | <http://localhost:8080/api> |
+| API | <http://localhost:8080/api> |
+| Swagger | <http://localhost:8080/api/docs> |
 
-Both health routes return `200` and `{"status":"ok"}` when the database is
-reachable. They return `503` when it is not.
+Demo accounts, all with the password `Rahasia#2026`:
 
-### Oracle warm-up
+| Role | Email |
+|---|---|
+| HRD admin | `hrd@dexa.co.id` |
+| Employee | `budi@dexa.co.id` |
+| Employee | `siti.aminah@dexa.co.id` |
+| Employee | `andi.wijaya@dexa.co.id` |
+| Employee | `dewi.lestari@dexa.co.id` |
+| Employee | `rizky.pratama@dexa.co.id` |
 
-Oracle needs about one minute on the first start, and the image download is
-about 2.7 GB. The apps wait for the database healthcheck, so a slow start is
-normal and is not a hang. Follow the boot with:
+The seed prints the same list at the end of its run. These are demo accounts on
+a local test database only.
 
-```bash
-docker compose logs -f db
-```
-
-The stack is ready when `docker compose ps` shows every service as `healthy`.
-
-### One public port
-
-Only `web` publishes a port (8080). The apps listen on 3001 and 3002 inside the
-compose network. nginx routes `/api/auth`, `/api/employees`, `/api/positions`
-and `/api/docs` to the auth app, and `/api/attendance` and `/api/notifications`
-to the attendance app.
-
-## Run without the app containers
-
-To run Oracle in one container and both apps and the SPA on the host, with no
-compose file and no gateway, follow
-[docs/local-startup-guide.md](docs/local-startup-guide.md).
-
-## Stop the stack
+**5. Stop**
 
 ```bash
 docker compose down       # keep the database volume
-docker compose down -v    # delete the volume too, next start is empty
+docker compose down -v    # delete the volume; the next start is empty
 ```
 
-## Run an app on the host
+## Environment keys
 
-For local work without Docker, set `DB_HOST=localhost` in `.env` and start one
-app:
+| Key | Default | Meaning |
+|---|---|---|
+| `WEB_PORT` | `8080` | The only published port. |
+| `PORT_AUTH`, `PORT_ATTENDANCE` | `3001`, `3002` | Internal ports; not reachable from the host. |
+| `DB_HOST` | `db` | `localhost` when an app runs on the host. |
+| `DB_PORT`, `DB_SERVICE_NAME` | `1521`, `FREEPDB1` | Oracle listener and pluggable database. |
+| `DB_USER`, `DB_PASSWORD` | `dexa`, `DexaPass2026` | Schema owner created by `docker/oracle/setup`. |
+| `JWT_SECRET`, `JWT_EXPIRES_IN` | placeholder, `8h` | Shared by both services; change the secret. |
+| `WORK_START` | `09:00` | A check-in after this Jakarta time is `LATE`. |
+| `WORK_END` | `17:00` | Check-out is refused before this time. |
+| `APP_TIMEZONE` | `Asia/Jakarta` | The calendar day of a work date. |
+| `UPLOAD_DIR`, `MAX_UPLOAD_BYTES` | `./uploads`, `5242880` | Photo directory and the 5 MB limit. |
+| `STORAGE_DRIVER` | `local` | Only the local disk is implemented. |
+| `API_BASE_URL`, `CORS_ORIGIN` | `http://localhost:8080/api`, `http://localhost:5173` | Host-only runs. |
+
+## Architecture
+
+Source: [docs/diagrams/01-system-architecture.mmd](docs/diagrams/01-system-architecture.mmd)
+
+```mermaid
+flowchart TB
+    SPA["React SPA (Vite + TS)<br/>Mantine · React Router"]
+    NGX["Nginx gateway :8080<br/>static build + /api/* routed by prefix"]
+    AC["AuthController<br/>POST /auth/login · POST /auth/logout<br/>GET /auth/me"]
+    EC["EmployeesController<br/>GET/POST /employees<br/>GET/PUT/DELETE /employees/:id<br/>GET /positions"]
+    TC["AttendanceController<br/>check-in · check-out<br/>today · me · photos"]
+    MC["MonitoringController<br/>GET /attendance · /attendance/:id<br/>GET /attendance/summary (HRD)"]
+    DB[("Oracle Database<br/>users · employees · attendances")]
+    FS[("Photo volume<br/>/app/uploads")]
+
+    SPA -->|"Bearer token"| NGX
+    NGX --> AC
+    NGX --> EC
+    NGX --> TC
+    NGX --> MC
+    AC --> DB
+    EC --> DB
+    TC --> DB
+    MC --> DB
+    TC --> FS
+```
+
+Only `web` publishes a port. Path prefixes decide the service:
+`/api/auth`, `/api/employees`, `/api/positions`, `/api/docs` go to the auth app;
+`/api/attendance` goes to the attendance app. The SPA never learns that there
+are two programs.
+
+## Data model
+
+Source: [docs/diagrams/04-erd.mmd](docs/diagrams/04-erd.mmd)
+
+Five tables, all with `CHAR(36)` UUID keys generated by the application:
+
+- `POSITIONS` - code and name, seeded, read-only.
+- `USERS` - email, bcrypt hash, role, active flag.
+- `EMPLOYEES` - one row per user, name, position, join date, employment status.
+- `ATTENDANCES` - one row per employee per work date, with times, duration,
+  status and an optional note. A unique key on `(EMPLOYEEID, WORKDATE)` makes a
+  second check-in a conflict.
+- `ATTENDANCE_PHOTOS` - kind, storage key, MIME type and size. The bytes live on
+  the volume, not in the database.
+
+`WORKDATE` is an Oracle `DATE` at midnight of the Jakarta day. The check-in
+instant is a separate UTC timestamp, so a record never drifts into another day.
+
+## API
+
+Full contract, status codes and error examples:
+[docs/api-endpoints.md](docs/api-endpoints.md). Live Swagger:
+<http://localhost:8080/api/docs>. Postman collections:
+[docs/postman](docs/postman) (generated, never hand-edited).
+
+| Service | Routes |
+|---|---|
+| auth-employee | `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET/POST /api/employees`, `GET/PUT/DELETE /api/employees/:id`, `GET /api/positions` |
+| attendance | `GET /api/attendance/today`, `GET /api/attendance/me`, `POST /api/attendance/check-in`, `POST /api/attendance/check-out`, `GET /api/attendance/:id/photos/:kind`, `GET /api/attendance`, `GET /api/attendance/summary`, `GET /api/attendance/:id` |
+
+Every error is one shape: `{ statusCode, error, message[], path, timestamp }`,
+with `message` always an array in Bahasa Indonesia. Ids are UUIDs; a malformed
+id is `400`, an unknown one is `404`.
+
+Regenerate the contract, the SPA types and the collections:
 
 ```bash
-cd flexi-attend-backend
-pnpm install
-pnpm exec nest start auth-employee    # port 3001
-pnpm exec nest start attendance       # port 3002
+curl -s http://localhost:8080/api/docs-json -o docs/openapi.auth.json
+docker exec flexiattend-attendance node -e \
+  "fetch('http://127.0.0.1:3002/api/docs-json').then(r=>r.text()).then(t=>process.stdout.write(t))" \
+  > docs/openapi.attendance.json
+cd FlexiAttend-frontend && pnpm gen:api
+cd ../flexi-attend-backend && pnpm docs:postman
 ```
+
+## Decisions
+
+- **Oracle, not MySQL.** The statement prefers Oracle. The schema is applied by
+  SQL migrations, so the design is reviewable without a running GUI.
+- **Ids made by the application.** UUID v4 strings are generated in the service
+  before insert. This keeps tests independent of sequences and lets a photo
+  filename exist before its row.
+- **CHECK constraints, not lookup tables, for fixed sets.** Role, employment
+  status, attendance status and photo kind are a small closed set. A lookup
+  table for four values adds a join and no safety.
+- **Deactivation, not deletion.** `DELETE /api/employees/:id` sets the login and
+  the profile to inactive. The attendance history stays readable.
+- **Photos on a volume, metadata in the database.** The row holds the key, the
+  type and the size; bytes never enter Oracle. A missing file answers `404`, not
+  a crash.
+- **Two services, one shared library.** `libs/common` holds the guards, the
+  error filter, the Jakarta clock and the app bootstrap, so both apps agree on
+  auth and errors.
+- **Work date separate from the instant.** Filters and the unique key use
+  `WORKDATE`; times are UTC. A check-in at 06:00 Jakarta belongs to that day.
+- **Raw `TO_DATE` binds for dates.** A JavaScript `Date` bound to an Oracle
+  `DATE` shifted the calendar day in the live test, so date filters bind the
+  `YYYY-MM-DD` string.
+- **One public origin.** The SPA calls `/api`; nginx routes by prefix. A screen
+  never holds a host name.
+
+## Assumptions and limits
+
+- Weekends and holidays are not special. A Saturday with no row counts as "not
+  checked in" in the daily summary.
+- Check-out opens at `WORK_END` (17:00 Jakarta). The rule is time-based, not a
+  test switch.
+- The daily summary counts only `ACTIVE` employees. A deactivated person is
+  outside the denominator.
+- Photos are JPEG or PNG, at most 5 MB, checked by declared type, magic bytes
+  and size on the server.
+- The seed writes proof images to the host folder. Run the `docker cp` step in
+the quickstart, or the seeded proofs answer `404`.
+
+## Out of scope
+
+The bonus epic (live notifications over SSE, scheduled reminders, an HRD digest,
+and the attendance tracker grid) is designed in
+[docs/bonus-features.md](docs/bonus-features.md) but not built. The Tracker menu
+item opens a placeholder page. It is optional work, not an unfinished
+requirement.
+
+## Known issues
+
+- The HRD table and the daily summary read the same data, but the tiles describe
+  the "sampai" date while the table shows the whole range. On a range wider than
+  one day the two can show different totals by design.
+- A write verb on `/api/attendance` returns `404` because no route exists. The
+  role guard only runs on an existing route, so `403` is not the answer. The
+  refusal is still immediate and the record cannot change.
+- `/api/docs` is routed to the auth service, so the attendance contract is read
+  from inside its container (see the regenerate commands above).
+- The attendance rule tests and the end-to-end flow of EPIC 7 are not written
+  yet; the auth and employee suites exist.
 
 ## Tests
 
 ```bash
-cd flexi-attend-backend
-pnpm test
+cd flexi-attend-backend && pnpm test
+cd ../FlexiAttend-frontend && pnpm test
+```
+
+## Repository layout
+
+```
+.
+|-- docker-compose.yml          the whole stack
+|-- .env.example                every key the stack reads
+|-- docker/nginx/default.conf   gateway routing
+|-- docker/oracle/setup/        tablespace and schema owner
+|-- flexi-attend-backend/       apps/auth-employee, apps/attendance, libs/common
+|-- FlexiAttend-frontend/       SPA
+`-- docs/                       API, design, verification, screenshots
 ```

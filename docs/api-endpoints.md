@@ -902,7 +902,7 @@ One route for both roles (owner or HRD) — the single place where photo access 
 |---|---|---|
 | US-6.1 (KAN-25) | Shell: sidebar, topbar, role nav, 403/404 pages | `GET /auth/me` on boot; renders `403`/`404` from the envelope |
 | US-6.2 (KAN-26) | Custom components: `PhotoCapture`, `DataTable`, `FormField`, `StatusBadge`, `Toast`, `EmptyState`, `ConfirmDialog` | `PhotoCapture` must mirror `POST /attendance/check-in` exactly (JPEG/PNG, ≤ 5 MB, one file) — same limits as the server, never looser |
-| US-6.3 (KAN-27) | API layer: axios instance, interceptors, OpenAPI types, TanStack Query hooks | every endpoint here; maps `{statusCode, message[]}` to a typed error; 401 → clear session + redirect; multipart bypasses the JSON transform but keeps the interceptor |
+| US-6.3 (KAN-27) | API layer: axios instance, interceptors, OpenAPI types (see `docs/frontend-api-layer.md`) | every endpoint here; maps `{statusCode, message[]}` to a typed error; 401 → clear session + redirect; multipart bypasses the JSON transform but keeps the interceptor |
 
 The only API-side requirement these stories add: **the envelope and the status codes above must not
 change after the SPA is wired** — the interceptors key off `statusCode` and `message[]`.

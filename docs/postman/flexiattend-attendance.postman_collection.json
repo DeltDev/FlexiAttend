@@ -7,7 +7,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:3002"
+      "value": "http://localhost:8080/api"
     },
     {
       "key": "accessToken",
@@ -18,29 +18,6 @@
     {
       "name": "Endpoints",
       "item": [
-        {
-          "name": "GET /api",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api"
-              ]
-            }
-          },
-          "response": [],
-          "_service": "attendance"
-        },
         {
           "name": "GET /health",
           "request": {
@@ -60,6 +37,331 @@
                 "health"
               ]
             }
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
+          "name": "Today card for the signed-in employee",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/today",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "today"
+              ]
+            },
+            "description": "The work date is the Asia/Jakarta calendar day, computed on the server. No row means state NOT_CHECKED_IN, which is a 200, not a 404. The employee id comes from the token, never from a parameter."
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
+          "name": "My attendance history with photo previews",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "",
+                  "description": "Defaults to the first day of this month.",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "",
+                  "description": "Defaults to the last day of this month.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Scoped by the token: there is no employeeId parameter on this route. Defaults to the current month, newest first, 20 rows per page (max 100)."
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
+          "name": "Check in with a photo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/check-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "check-in"
+              ]
+            },
+            "description": "The photo is required and checked three ways: declared type, magic bytes, size. The status is PRESENT before 09:00 Jakarta and LATE after. A second check-in on the same work date is 409."
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
+          "name": "Check out with an optional second photo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/check-out",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "check-out"
+              ]
+            },
+            "description": "Sets checkOutAt and durationMinutes with one conditional UPDATE, so two open tabs cannot both win. Without a check-in today the answer is 409, not 404. Check-out opens at 17:00 Asia/Jakarta (WORK_END); earlier attempts get 409."
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
+          "name": "Photo proof of one attendance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/{id}/photos/{kind}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "{id}",
+                "photos",
+                "{kind}"
+              ]
+            },
+            "description": "HRD may read any photo; an employee may read only their own. The file name comes from the database, never from the request."
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
+          "name": "Attendance table filtered by date, employee and status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "",
+                  "description": "Defaults to today.",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "",
+                  "description": "Defaults to `from`.",
+                  "disabled": true
+                },
+                {
+                  "key": "employeeId",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "order",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Filters on WORKDATE in the Jakarta calendar. Default range is today. Page size is capped at 100. Rows carry the employee name and position, so the table needs no second request."
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
+          "name": "Daily summary: present, late, not checked in",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "",
+                  "description": "Defaults to today in Jakarta.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "One aggregate for one Jakarta day. ACTIVE employees only in the denominator; notCheckedIn never goes below zero. The numbers must equal the rows returned by GET /api/attendance?from=d&to=d."
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
+          "name": "Attendance detail with photo proof",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/{id}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "{id}"
+              ]
+            },
+            "description": "The same shape as a table row, plus both photo URLs."
           },
           "response": [],
           "_service": "attendance"

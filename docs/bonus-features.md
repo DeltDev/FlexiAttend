@@ -341,7 +341,7 @@ DELETE FROM notifications
 
 | Piece | Behaviour |
 |---|---|
-| `useNotificationStream` | Fetches a ticket, opens `EventSource`, dispatches `notification` into the TanStack Query cache, reconnects with a **new** ticket on error (never `EventSource`'s built-in retry with a spent one) |
+| `useNotificationStream` | Fetches a ticket, opens `EventSource`, adds the notification to the list state, reconnects with a **new** ticket on error (never `EventSource`'s built-in retry with a spent one) |
 | `NotificationBell` | Topbar button with unread badge (99+ cap), popover list, "Tandai semua dibaca"; refetches on open; **no polling timer anywhere** |
 | Toasts | Only `CHECK_IN_CONFIRMED` / `CHECK_OUT_CONFIRMED` toast — reminders stay in the bell so they do not interrupt typing |
 | Multi-tab | Each tab holds its own stream; `read-all` in one tab pushes `unread-count: 0` to the others |
