@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FlexiAttend — Full test suite</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f6f9; color: #0f172a; }
+  header { background: #0f172a; color: #fff; padding: 18px 24px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 6px 0 0; color: #cbd5e1; font-size: 13px; }
+  main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 40px; }
+  .card, .file { background: #fff; border: 1px solid #e5e8ee; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid #e5e8ee; border-radius: 999px; padding: 6px 10px; font-size: 13px; background: #f8fafc; }
+  .big { font-size: 20px; font-weight: 700; }
+  .muted { color: #64748b; font-size: 13px; }
+  progress { width: 100%; height: 12px; }
+  .file h2 { font-size: 15px; margin: 0 0 8px; word-break: break-all; }
+  .list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+  .hint { font-size: 13px; color: #475569; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FlexiAttend — full test suite</h1>
+  <p>Command: <code>pnpm exec vitest run --reporter=json --outputFile=…</code> in <code>flexi-attend-backend</code>. Test files: <code>**/*.spec.ts</code>. This page reads the JSON report the run writes.</p>
+</header>
+<main>
+  <section class="card">
+    <div class="big" id="headline">Waiting for the test run…</div>
+    <p class="hint" id="detail">The page polls <code>full-test-suite-results.json</code> every 2 seconds. The last summarised run is shown while a new run works.</p>
+    <progress id="bar" value="0" max="100"></progress>
+    <div class="meta" style="margin-top:12px">
+      <span class="chip">Total: <b id="total">—</b></span>
+      <span class="chip">Passed: <b id="passed">—</b></span>
+      <span class="chip">Failed: <b id="failed">—</b></span>
+      <span class="chip">Skipped: <b id="skipped">—</b></span>
+      <span class="chip">Files passed: <b id="filesPassed">—</b></span>
+      <span class="chip">Duration: <b id="duration">—</b></span>
+    </div>
+  </section>
+  <div id="files"></div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fmtMs = (ms) => (ms == null ? '—' : (ms / 1000).toFixed(1) + ' s');
+  const countStatus = (arr, s) => arr.filter((t) => t.status === s).length;
+
+  function shortName(path) {
+    return path.replace(/\\/g, '/').replace(/^.*?(apps|libs)\//, '$1/');
+  }
+
+  function render(data) {
+    const suites = data.testResults || [];
+    const passedFiles = suites.filter((s) => (s.assertionResults || []).every((t) => t.status === 'passed')).length;
+    $('total').textContent = data.numTotalTests ?? '—';
+    $('passed').textContent = data.numPassedTests ?? '—';
+    $('failed').textContent = data.numFailedTests ?? '—';
+    $('skipped').textContent = data.numPendingTests ?? '—';
+    $('filesPassed').textContent = passedFiles + ' / ' + suites.length;
+    $('duration').textContent = fmtMs(data.testResults?.reduce((a, s) => a + (s.endTime - s.startTime || 0), 0));
+    const total = data.numTotalTests || 0;
+    $('bar').value = total ? Math.round(((data.numPassedTests || 0) / total) * 100) : 0;
+    $('headline').textContent = data.success ? 'All tests passed' : 'Tests finished with failures';
+    $('detail').textContent = 'Run finished at ' + new Date(data.testResults?.[0]?.endTime || Date.now()).toLocaleString() + '. Polling for a newer run…';
+
+    $('files').innerHTML = suites.map((suite) => {
+      const tests = suite.assertionResults || [];
+      const p = countStatus(tests, 'passed');
+      const f = countStatus(tests, 'failed');
+      const bad = tests.filter((t) => t.status === 'failed' || t.status === 'pending' || t.status === 'skipped');
+      return `<section class="file">
+        <h2>${escapeHtml(shortName(suite.name))} <span class="muted">${p} passed, ${f} failed, ${tests.length} total</span></h2>
+        ${bad.length ? '<ul class="list">' + bad.map((t) => `<li>${escapeHtml([].concat(t.ancestorTitles || [], t.title || '').join(' › '))} — ${t.status}</li>`).join('') + '</ul>' : '<p class="hint">All tests in this file passed.</p>'}
+      </section>`;
+    }).join('');
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  async function poll() {
+    try {
+      const res = await fetch('full-test-suite-results.json?t=' + Date.now(), { cache: 'no-store' });
+      if (res.ok) render(await res.json());
+    } catch (e) { /* server not up yet */ }
+  }
+  poll();
+  setInterval(poll, 2000);
+</script>
+</body>
+</html>

@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FlexiAttend - all screens (12 routes)</title>
+<style>
+  :root{
+    --bg:#F5F6F8; --surface:#fff; --line:#E5E8EE; --ink:#0F172A; --muted:#5B6472; --faint:#8A93A2;
+    --primary:#2563EB; --primary-weak:#EFF4FF; --primary-ink:#1D4ED8;
+    --ok:#12B76A; --ok-weak:#E8F8F0; --warn:#F79009; --warn-weak:#FFF6E6;
+    --danger:#F04438; --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#DDE1E7;color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .canvas{padding:36px 44px 72px}
+  .canvas h1{font-size:20px;margin:0 0 6px;font-weight:650;letter-spacing:-.2px}
+  .canvas .sub{color:#4B5563;font-size:13px;margin:0 0 22px;max-width:900px;line-height:1.6}
+  .frames{display:grid;grid-template-columns:1fr;gap:44px}
+  @media (max-width:1560px){ .frames{zoom:.72} }
+  @media (max-width:1200px){ .frames{zoom:.56} }
+  .frame-wrap{width:1440px}
+  .frame-label{display:flex;gap:10px;align-items:baseline;margin:0 0 10px;font-size:12px;color:#374151}
+  .frame-label b{font-size:13px;color:#111827;font-weight:600}
+  .frame-label code{background:#CDD3DB;padding:1px 6px;border-radius:4px;font-size:11px;font-family:ui-monospace,Menlo,monospace}
+  .frame{width:1440px;height:900px;background:var(--bg);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.06),0 12px 32px rgba(16,24,40,.10)}
+  .frame.mobile{width:390px;height:844px}
+
+  .row{display:flex;align-items:center}
+  .grow{flex:1}
+  .tag{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .tag.ok{background:var(--ok-weak);color:#0B7A4B}
+  .tag.warn{background:var(--warn-weak);color:#B54708}
+  .tag.neutral{background:#F1F3F7;color:#475467}
+  .tag.danger{background:#FEF3F2;color:#912018}
+  .dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+  .btn{height:40px;padding:0 16px;border-radius:10px;border:1px solid transparent;font:inherit;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:default;white-space:nowrap}
+  .btn.primary{background:var(--primary);color:#fff}
+  .btn.ghost{background:#fff;border-color:var(--line);color:#344054}
+  .btn.danger{background:#fff;border-color:#FDA29B;color:#912018}
+  .btn.block{width:100%;height:44px}
+  .btn.sm{height:32px;font-size:13px;border-radius:8px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+  .muted{color:var(--muted)}
+  .label{font-size:12px;font-weight:600;color:#475467;margin:0 0 6px;display:block}
+  .input{height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;display:flex;align-items:center;padding:0 14px;font-size:14px;color:var(--ink)}
+  .input.empty{color:var(--faint)}
+  .h1{font-size:28px;font-weight:680;letter-spacing:-.6px;margin:0}
+  .h2{font-size:18px;font-weight:640;letter-spacing:-.2px;margin:0}
+  .small{font-size:13px}
+
+  /* login */
+  .login{display:flex;height:100%}
+  .login .brand{width:560px;background:linear-gradient(160deg,#1E3A8A,#2563EB 55%,#3B82F6);color:#fff;padding:56px;display:flex;flex-direction:column}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.2px}
+  .logo-mark{width:32px;height:32px;border-radius:9px;background:#fff;color:#1D4ED8;display:grid;place-items:center;font-size:15px;font-weight:800}
+  .brand h2{font-size:36px;line-height:1.18;letter-spacing:-1px;margin:0 0 16px;font-weight:680}
+  .brand p{color:#DBEAFE;font-size:15px;line-height:1.6;margin:0;max-width:400px}
+  .brand ul{list-style:none;padding:0;margin:32px 0 0;display:grid;gap:14px;font-size:14px;color:#E8F0FF}
+  .brand li{display:flex;gap:10px;align-items:center}
+  .check{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:11px}
+  .login .form{flex:1;display:grid;place-items:center;background:#fff}
+  .login .form-inner{width:400px}
+  .hint{margin-top:10px;font-size:12px;color:var(--faint)}
+  .field{margin-bottom:16px}
+  .alert{margin-top:18px;display:flex;gap:10px;padding:12px 14px;border-radius:10px;background:#FEF3F2;border:1px solid #FDA29B;color:#912018;font-size:13px}
+
+  /* shell */
+  .shell{display:flex;height:100%}
+  .side{width:240px;background:#fff;border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column}
+  .side .logo{color:var(--ink);padding:0 8px 24px}
+  .side .logo-mark{background:var(--primary);color:#fff}
+  .nav{display:grid;gap:4px}
+  .nav a{display:flex;gap:10px;align-items:center;height:40px;padding:0 12px;border-radius:9px;font-size:14px;color:#475467;text-decoration:none;font-weight:500}
+  .nav a.active{background:var(--primary-weak);color:var(--primary-ink);font-weight:600}
+  .nav .ic{width:18px;height:18px;border:1.6px solid currentColor;border-radius:5px;opacity:.75}
+  .side .user{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;display:flex;gap:10px;align-items:center}
+  .avatar{width:34px;height:34px;border-radius:50%;background:#DBEAFE;color:#1D4ED8;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+  .main{flex:1;padding:26px 32px;overflow:hidden;display:flex;flex-direction:column}
+  .topbar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px;gap:20px}
+  .topbar p{margin:6px 0 0;font-size:13px;color:var(--muted)}
+
+  /* generic blocks */
+  .grid2{display:grid;grid-template-columns:1fr 420px;gap:20px;align-items:start}
+  .grid3{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+  .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px}
+  .stat{padding:16px 18px}
+  .stat .k{font-size:12px;color:var(--muted);font-weight:500}
+  .stat .v{font-size:28px;font-weight:680;letter-spacing:-1px;margin-top:6px;font-variant-numeric:tabular-nums}
+  .stat .f{font-size:12px;color:var(--faint);margin-top:4px}
+  .filters{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .select{height:38px;border:1px solid var(--line);background:#fff;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;color:#344054}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:600;padding:10px 18px;background:#FAFBFD}
+  td{padding:12px 18px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+  tr:first-child td{border-top:none}
+  .pager{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .pg{display:flex;gap:6px}
+  .pg span{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font-size:13px}
+  .pg span.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+  .who{display:flex;gap:10px;align-items:center}
+
+  /* employee today */
+  .clock .time{font-size:52px;font-weight:680;letter-spacing:-2px;line-height:1;font-variant-numeric:tabular-nums}
+  .clock .date{font-size:13px;color:var(--muted);margin-top:8px}
+  .times{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+  .slot{background:#F8FAFC;border:1px solid var(--line);border-radius:10px;padding:14px}
+  .slot .t{font-size:11px;font-weight:600;color:var(--faint);letter-spacing:.06em;text-transform:uppercase}
+  .slot .v{font-size:20px;font-weight:640;margin-top:6px;font-variant-numeric:tabular-nums}
+  .drop{border:1.5px dashed #C7CEDA;border-radius:10px;background:#FAFBFD;padding:20px;text-align:center}
+  .drop .ic{width:38px;height:38px;margin:0 auto 10px;border-radius:10px;background:var(--primary-weak);color:var(--primary-ink);display:grid;place-items:center;font-size:16px}
+  .drop b{display:block;font-size:13px}
+  .drop span{font-size:12px;color:var(--faint)}
+  .note{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;display:flex;align-items:center;font-size:13px;color:var(--faint)}
+
+  /* form */
+  .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .formgrid .full{grid-column:1/-1}
+  .danger{border:1px solid #FDA29B;background:#FEF3F2;border-radius:12px;padding:16px}
+  .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .meta div{background:#F8FAFC;border:1px solid var(--line);border-radius:10px;padding:12px}
+  .meta .t{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);font-weight:600}
+  .meta .v{margin-top:6px;font-weight:600;font-size:14px}
+  .photo{height:200px;border-radius:10px;background:#EEF2F6;border:1px solid var(--line);display:grid;place-items:center;color:var(--faint);font-size:12px}
+
+  /* tracker */
+  .tgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .tgrid .hd{font-size:11px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;text-align:center;padding-bottom:2px}
+  .cell{height:64px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:11px;padding:6px;display:flex;flex-direction:column;justify-content:space-between}
+  .cell b{font-weight:650;font-size:11px}
+  .cell.present{background:var(--ok-weak);border-color:#A6E7C6;color:#0B7A4B}
+  .cell.late{background:var(--warn-weak);border-color:#FCD9A0;color:#B54708}
+  .cell.absent{background:#FEF3F2;border-color:#FDA29B;color:#912018}
+  .cell.off{background:#F8FAFC;color:#98A2B3}
+  .cell.future{border-style:dashed;color:#B9C0CC}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);align-items:center;margin-top:12px}
+  .sw2{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:5px}
+
+  /* errors */
+  .errwrap{flex:1;display:grid;place-items:center;text-align:center}
+  .errbadge{font-size:72px;font-weight:700;letter-spacing:-4px;color:#C7CEDA;line-height:1}
+
+  /* mobile */
+  .m{height:100%;background:#fff;display:flex;flex-direction:column}
+  .m .status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font-size:12px;font-weight:600}
+  .m .body{padding:0 20px 20px;flex:1}
+  .m .greet{font-size:13px;color:var(--muted)}
+  .m .name{font-size:22px;font-weight:680;letter-spacing:-.4px;margin-top:2px}
+  .m .big{margin-top:18px;border-radius:16px;background:linear-gradient(160deg,#1E3A8A,#2563EB);color:#fff;padding:20px}
+  .m .big .time{font-size:40px;font-weight:680;letter-spacing:-1.5px;line-height:1;font-variant-numeric:tabular-nums}
+  .m .big .sm{font-size:12px;color:#DBEAFE;margin-top:8px}
+  .m .big .btn{margin-top:16px;background:#fff;color:#1D4ED8;height:44px;width:100%}
+  .m .mini{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .m .mini div{background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .m .sec{font-size:12px;font-weight:600;color:#475467;margin:20px 0 8px;text-transform:uppercase;letter-spacing:.06em}
+  .m .item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .m .tabbar{height:64px;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--faint)}
+
+  /* spec */
+  .spec{margin-top:44px;background:#fff;border-radius:16px;padding:32px 36px;width:1440px}
+  .spec h2{font-size:16px;margin:0 0 18px}
+  .spec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;font-size:13px;color:#374151;line-height:1.7}
+  .spec-grid h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);margin:0 0 8px}
+  .sw3{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+  .sw3 i{width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.08);display:inline-block}
+  .spec code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#F3F4F6;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="canvas">
+  <h1>FlexiAttend - every screen</h1>
+  <p class="sub">12 routes: 1 public login, 9 signed-in pages, 1 mobile layout, 403 and 404. Each frame is 1440x900; the mobile frame is 390x844. All values are in the spec sheet at the bottom. Colours, type and spacing come from the same set, so the screens hold together.</p>
+  <div class="frames" id="frames"></div>
+
+  <div class="spec">
+    <h2>Spec sheet - use these values in Figma</h2>
+    <div class="spec-grid">
+      <div>
+        <h3>Colour</h3>
+        <div class="sw3"><i style="background:#2563EB"></i> Primary <code>#2563EB</code></div>
+        <div class="sw3"><i style="background:#EFF4FF"></i> Primary weak <code>#EFF4FF</code></div>
+        <div class="sw3"><i style="background:#0F172A"></i> Ink <code>#0F172A</code></div>
+        <div class="sw3"><i style="background:#5B6472"></i> Muted <code>#5B6472</code></div>
+        <div class="sw3"><i style="background:#E5E8EE"></i> Line <code>#E5E8EE</code></div>
+        <div class="sw3"><i style="background:#F5F6F8"></i> App bg <code>#F5F6F8</code></div>
+        <div class="sw3"><i style="background:#12B76A"></i> Present <code>#12B76A</code></div>
+        <div class="sw3"><i style="background:#F79009"></i> Late <code>#F79009</code></div>
+        <div class="sw3"><i style="background:#F04438"></i> Absent / error <code>#F04438</code></div>
+        <h3 style="margin-top:16px">Do not use</h3>
+        Colour alone to carry a state. Every pill and every grid cell also has text.
+      </div>
+      <div>
+        <h3>Type - Inter</h3>
+        Page title 28 / 680 / -2%<br>
+        Section 18 / 640<br>
+        Body 14 / 400 / 1.55<br>
+        Small 13 / 400<br>
+        Label 12 / 600<br>
+        Table head 11 / 600 / +6% / UPPER<br>
+        Big clock 52 / 680 / tabular
+        <h3 style="margin-top:16px">Space - 8px grid</h3>
+        Page padding 32<br>Card padding 16-24<br>Card gap 16-20<br>Screen edge 24 (mobile)
+      </div>
+      <div>
+        <h3>Shape</h3>
+        Card radius 12, border 1px <code>#E5E8EE</code><br>
+        Input and button radius 10, height 40-44<br>
+        Pill radius 999, height 24<br>
+        Sidebar 240 wide, item 40<br>
+        Shadow 0 1 2 / 6% + 0 12 32 / 10%
+        <h3 style="margin-top:16px">Routes</h3>
+        <code>/login</code> <code>/</code> <code>/history</code> <code>/tracker</code><br>
+        <code>/monitoring</code> <code>/monitoring/:id</code><br>
+        <code>/employees</code> <code>/employees/new</code><br>
+        <code>/employees/:id</code> <code>/employees/:id/edit</code><br>
+        <code>/forbidden</code> <code>*</code>
+        <h3 style="margin-top:16px">States per screen</h3>
+        Loading (skeleton), empty, error, 403, 409 conflict, 429 throttle.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const NAV = {
+  EMPLOYEE: [['Today','/'],['My history','/history'],['My month','/tracker']],
+  HRD_ADMIN: [['Monitoring','/monitoring'],['Employees','/employees'],['Tracker','/tracker']],
+};
+const PEOPLE = {
+  EMPLOYEE: ['Budi Atmaja','Employee','BA',''],
+  HRD_ADMIN: ['Rani Puspita','HRD Admin','HR','background:#EDE9FE;color:#5B21B6'],
+};
+
+function sidebar(role, active){
+  const [name, roleName, ini, avStyle] = PEOPLE[role];
+  const items = NAV[role].map(([label, path]) =>
+    '<a class="' + (label === active ? 'active' : '') + '"><span class="ic"></span> ' + label + '</a>').join('');
+  return '<aside class="side"><div class="logo"><span class="logo-mark">F</span> FlexiAttend</div>'
+    + '<nav class="nav">' + items + '</nav>'
+    + '<div class="user"><div class="avatar" style="' + avStyle + '">' + ini + '</div>'
+    + '<div style="font-size:13px"><div style="font-weight:600">' + name + '</div>'
+    + '<div class="muted" style="font-size:11px">' + roleName + '</div></div></div></aside>';
+}
+
+function page(f){
+  const top = '<div class="topbar"><div><h1 class="h1">' + f.title + '</h1>'
+    + '<p>' + f.sub + '</p></div><div class="row" style="gap:10px">' + (f.actions || '') + '</div></div>';
+  return '<div class="frame-wrap"><p class="frame-label"><b>' + f.n + ' ' + f.name
+    + '</b> <code>' + f.route + '</code> 1440x900 ' + (f.note || '') + '</p>'
+    + '<div class="frame"><div class="shell">' + sidebar(f.role, f.active)
+    + '<main class="main">' + (f.raw ? f.body : top + f.body) + '</main></div></div></div>';
+}
+
+/* ---------- 01 login ---------- */
+const login = '<div class="frame-wrap"><p class="frame-label"><b>01 Login</b> <code>/login</code> 1440x900 public</p>'
++ '<div class="frame"><div class="login">'
++ '<div class="brand"><div class="logo"><span class="logo-mark">F</span> FlexiAttend</div>'
++ '<div style="margin-top:auto"><h2>Attendance, without the queue at the door.</h2>'
++ '<p>Check in from your phone. HRD sees every team, every day, in one place.</p>'
++ '<ul><li><span class="check">&#10003;</span> Photo proof on check-in and check-out</li>'
++ '<li><span class="check">&#10003;</span> Late detection with a 09:00 start</li>'
++ '<li><span class="check">&#10003;</span> One daily record per employee</li></ul></div>'
++ '<div style="margin-top:auto;font-size:12px;color:#BFDBFE">FlexiAttend - Dexa Group technical test</div></div>'
++ '<div class="form"><div class="form-inner">'
++ '<div class="row" style="justify-content:flex-end;font-size:13px;color:var(--muted);margin-bottom:52px">Need help?'
++ '<span style="color:var(--primary-ink);font-weight:600;margin-left:6px">Contact HRD</span></div>'
++ '<h1 class="h1">Sign in</h1><p class="muted" style="font-size:14px;margin:8px 0 26px">Use the email from your HRD account.</p>'
++ '<div class="field"><label class="label">Work email</label><div class="input">budi@dexa.co.id</div></div>'
++ '<div class="field"><div class="row" style="justify-content:space-between"><label class="label">Password</label>'
++ '<span style="font-size:12px;color:var(--primary-ink);font-weight:600">Forgot?</span></div>'
++ '<div class="input"><span class="grow">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span><span style="color:var(--faint)">show</span></div></div>'
++ '<button class="btn primary block" style="margin-top:8px">Sign in</button>'
++ '<div class="alert"><b>!</b> Email atau password salah. Coba lagi.</div>'
++ '<p class="hint">Seeded demo: hrd@dexa.co.id / budi@dexa.co.id - password Rahasia#2026</p>'
++ '</div></div></div></div></div>';
+
+/* ---------- 02 employee today ---------- */
+const today = page({
+  n:'02', name:'Employee - Today', route:'/', role:'EMPLOYEE', active:'Today', note:'before check-in',
+  title:'Today', sub:'Thursday, 10 December 2026 - work starts 09:00 (Asia/Jakarta)',
+  actions:'<span class="tag neutral"><span class="dot"></span> Not checked in</span><button class="btn ghost">Sign out</button>',
+  body:'<div class="grid2"><div>'
+   + '<div class="card" style="padding:22px"><div class="row" style="justify-content:space-between;align-items:flex-start">'
+   + '<div class="clock"><div class="time">08:41</div><div class="date">Waktu Indonesia Barat</div></div>'
+   + '<span class="tag ok"><span class="dot"></span> On time window</span></div>'
+   + '<div class="times"><div class="slot"><div class="t">Check-in</div><div class="v">--:--</div></div>'
+   + '<div class="slot"><div class="t">Check-out</div><div class="v">--:--</div></div></div>'
+   + '<div class="slot" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">'
+   + '<div><div class="t">Status today</div><div class="small muted" style="margin-top:4px">Your record is created when you check in.</div></div>'
+   + '<span class="tag neutral">Not checked in</span></div></div>'
+   + '<div class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)">'
+   + '<h2 class="h2">Last 5 days</h2><span class="small" style="color:var(--primary-ink);font-weight:600">See all</span></div>'
+   + '<table><thead><tr><th>Date</th><th>Check-in</th><th>Check-out</th><th>Duration</th><th>Status</th></tr></thead><tbody>'
+   + '<tr><td>Wed, 9 Dec</td><td>08:55</td><td>17:12</td><td>8h 17m</td><td><span class="tag ok">Present</span></td></tr>'
+   + '<tr><td>Tue, 8 Dec</td><td>09:14</td><td>17:03</td><td>7h 49m</td><td><span class="tag warn">Late</span></td></tr>'
+   + '<tr><td>Mon, 7 Dec</td><td>08:47</td><td>16:58</td><td>8h 11m</td><td><span class="tag ok">Present</span></td></tr>'
+   + '<tr><td>Fri, 4 Dec</td><td>08:52</td><td>17:20</td><td>8h 28m</td><td><span class="tag ok">Present</span></td></tr>'
+   + '<tr><td>Thu, 3 Dec</td><td>09:02</td><td>17:05</td><td>8h 03m</td><td><span class="tag warn">Late</span></td></tr>'
+   + '</tbody></table></div></div>'
+   + '<div class="card" style="padding:18px"><h2 class="h2">Check in</h2>'
+   + '<p class="muted small" style="margin:6px 0 14px">Take a photo now. JPG or PNG, max 5 MB.</p>'
+   + '<div class="drop"><div class="ic">+</div><b>Add a photo</b><span>Camera or file - 1 photo</span></div>'
+   + '<div class="note" style="margin-top:12px">Add a note (optional)</div>'
+   + '<button class="btn primary block" style="margin-top:12px">Check in now</button>'
+   + '<p class="hint" style="text-align:center">You can check in only once per day.</p>'
+   + '<div style="border-top:1px solid var(--line);margin:16px 0 12px"></div>'
+   + '<div class="row" style="gap:10px;font-size:12px;color:var(--muted)"><span class="tag ok" style="font-size:11px">PRESENT</span>'
+   + '<span class="tag warn" style="font-size:11px">LATE</span><span>after 09:00</span></div></div></div>'
+});
+
+/* ---------- 03 monitoring ---------- */
+const monitoring = page({
+  n:'03', name:'HRD - Monitoring', route:'/monitoring', role:'HRD_ADMIN', active:'Monitoring',
+  title:'Monitoring', sub:'Thursday, 10 December 2026 - 24 active employees',
+  actions:'<button class="btn ghost">Export CSV</button><button class="btn primary">Refresh</button>',
+  body:'<div class="stats">'
+   + '<div class="card stat"><div class="k">Present today</div><div class="v">18</div><div class="f">75% of active staff</div></div>'
+   + '<div class="card stat"><div class="k">Late today</div><div class="v" style="color:#B54708">4</div><div class="f">after 09:00</div></div>'
+   + '<div class="card stat"><div class="k">Not checked in</div><div class="v" style="color:#475467">2</div><div class="f">still open</div></div>'
+   + '<div class="card stat"><div class="k">Average check-in</div><div class="v">08:56</div><div class="f">last 7 days</div></div></div>'
+   + '<div class="filters"><div class="select">10 Dec 2026 - 10 Dec 2026</div><div class="select">All employees</div>'
+   + '<div class="select">All status</div><div class="grow"></div><div class="select" style="width:250px;color:var(--faint)">Search name</div></div>'
+   + '<div class="card"><table><thead><tr><th>Employee</th><th>Date</th><th>Check-in</th><th>Check-out</th><th>Duration</th><th>Status</th><th></th></tr></thead><tbody>'
+   + '<tr><td><div class="who"><div class="avatar">BA</div><div><div style="font-weight:600">Budi Atmaja</div><div class="muted" style="font-size:12px">Backend Engineer</div></div></div></td>'
+   + '<td>10 Dec 2026</td><td>08:41</td><td>--:--</td><td>--</td><td><span class="tag ok">Present</span></td>'
+   + '<td><span style="color:var(--primary-ink);font-weight:600">Open</span></td></tr>'
+   + '<tr><td><div class="who"><div class="avatar" style="background:#FEF3C7;color:#92400E">SA</div><div><div style="font-weight:600">Siti Aminah</div><div class="muted" style="font-size:12px">Product Designer</div></div></div></td>'
+   + '<td>10 Dec 2026</td><td>09:14</td><td>--:--</td><td>--</td><td><span class="tag warn">Late</span></td>'
+   + '<td><span style="color:var(--primary-ink);font-weight:600">Open</span></td></tr>'
+   + '<tr><td><div class="who"><div class="avatar" style="background:#DCFCE7;color:#166534">DP</div><div><div style="font-weight:600">Dewi Pertiwi</div><div class="muted" style="font-size:12px">QA Engineer</div></div></div></td>'
+   + '<td>10 Dec 2026</td><td>08:52</td><td>17:20</td><td>8h 28m</td><td><span class="tag ok">Present</span></td>'
+   + '<td><span style="color:var(--primary-ink);font-weight:600">View</span></td></tr>'
+   + '<tr><td><div class="who"><div class="avatar" style="background:#FEE2E2;color:#991B1B">AR</div><div><div style="font-weight:600">Agus Rahman</div><div class="muted" style="font-size:12px">Finance Analyst</div></div></div></td>'
+   + '<td>09 Dec 2026</td><td>08:47</td><td>16:58</td><td>8h 11m</td><td><span class="tag ok">Present</span></td>'
+   + '<td><span style="color:var(--primary-ink);font-weight:600">View</span></td></tr>'
+   + '<tr><td><div class="who"><div class="avatar" style="background:#EDE9FE;color:#5B21B6">RN</div><div><div style="font-weight:600">Rina Nuraini</div><div class="muted" style="font-size:12px">HR Generalist</div></div></div></td>'
+   + '<td>09 Dec 2026</td><td>09:02</td><td>17:05</td><td>8h 03m</td><td><span class="tag warn">Late</span></td>'
+   + '<td><span style="color:var(--primary-ink);font-weight:600">View</span></td></tr>'
+   + '</tbody></table><div class="pager"><span>Showing 1-5 of 42 records</span>'
+   + '<div class="pg"><span>&lsaquo;</span><span class="on">1</span><span>2</span><span>3</span><span>&rsaquo;</span></div></div></div>'
+});
+
+/* ---------- 05 history ---------- */
+const history = page({
+  n:'04', name:'Employee - My history', route:'/history', role:'EMPLOYEE', active:'My history',
+  title:'My history', sub:'Your own records only - the list uses your token, not a query',
+  actions:'<div class="select">1 Dec - 10 Dec 2026</div><div class="select">All status</div>',
+  body:'<div class="grid3"><div class="card">'
+   + '<table><thead><tr><th>Date</th><th>Check-in</th><th>Check-out</th><th>Duration</th><th>Status</th><th>Proof</th></tr></thead><tbody>'
+   + '<tr><td>Thu, 10 Dec</td><td>08:41</td><td>--:--</td><td>--</td><td><span class="tag ok">Present</span></td><td><span class="small" style="color:var(--primary-ink);font-weight:600">1 photo</span></td></tr>'
+   + '<tr><td>Wed, 9 Dec</td><td>08:55</td><td>17:12</td><td>8h 17m</td><td><span class="tag ok">Present</span></td><td><span class="small" style="color:var(--primary-ink);font-weight:600">2 photos</span></td></tr>'
+   + '<tr><td>Tue, 8 Dec</td><td>09:14</td><td>17:03</td><td>7h 49m</td><td><span class="tag warn">Late</span></td><td><span class="small" style="color:var(--primary-ink);font-weight:600">2 photos</span></td></tr>'
+   + '<tr><td>Mon, 7 Dec</td><td>08:47</td><td>16:58</td><td>8h 11m</td><td><span class="tag ok">Present</span></td><td><span class="small" style="color:var(--primary-ink);font-weight:600">2 photos</span></td></tr>'
+   + '<tr><td>Fri, 4 Dec</td><td>08:52</td><td>17:20</td><td>8h 28m</td><td><span class="tag ok">Present</span></td><td><span class="small" style="color:var(--primary-ink);font-weight:600">1 photo</span></td></tr>'
+   + '<tr><td>Thu, 3 Dec</td><td>09:02</td><td>17:05</td><td>8h 03m</td><td><span class="tag warn">Late</span></td><td><span class="small" style="color:var(--primary-ink);font-weight:600">2 photos</span></td></tr>'
+   + '</tbody></table><div class="pager"><span>Showing 1-6 of 18 records</span>'
+   + '<div class="pg"><span>&lsaquo;</span><span class="on">1</span><span>2</span><span>3</span><span>&rsaquo;</span></div></div></div>'
+   + '<div class="card" style="padding:18px"><div class="row" style="justify-content:space-between"><h2 class="h2">Wed, 9 Dec</h2>'
+   + '<span class="tag ok">Present</span></div>'
+   + '<div class="small muted" style="margin-top:6px">08:55 - 17:12 - 8h 17m</div>'
+   + '<div class="photo" style="margin-top:14px">CHECK_IN photo</div>'
+   + '<div class="photo" style="margin-top:10px">CHECK_OUT photo</div>'
+   + '<div class="slot" style="margin-top:12px"><div class="t">Note</div><div class="small" style="margin-top:4px">WFH, connection stable.</div></div>'
+   + '<button class="btn ghost block" style="margin-top:12px">Download photos</button></div></div>'
+});
+
+/* ---------- 05 attendance detail ---------- */
+const attDetail = page({
+  n:'05', name:'HRD - Attendance detail', route:'/monitoring/:id', role:'HRD_ADMIN', active:'Monitoring',
+  title:'Attendance detail', sub:'Budi Atmaja - Thursday, 10 December 2026',
+  actions:'<button class="btn ghost">&lsaquo; Back to monitoring</button>',
+  body:'<div class="grid3"><div>'
+   + '<div class="card" style="padding:20px"><div class="row" style="gap:12px">'
+   + '<div class="avatar" style="width:44px;height:44px;font-size:14px">BA</div>'
+   + '<div class="grow"><div style="font-weight:650;font-size:16px">Budi Atmaja</div>'
+   + '<div class="small muted">Backend Engineer - budi@dexa.co.id</div></div>'
+   + '<span class="tag ok">Present</span></div>'
+   + '<div class="meta" style="margin-top:18px"><div><div class="t">Date</div><div class="v">10 Dec 2026</div></div>'
+   + '<div><div class="t">Check-in</div><div class="v">08:41</div></div>'
+   + '<div><div class="t">Check-out</div><div class="v">--:--</div></div>'
+   + '<div><div class="t">Duration</div><div class="v">--</div></div></div>'
+   + '<div class="slot" style="margin-top:14px"><div class="t">Note</div>'
+   + '<div class="small" style="margin-top:4px">Perlu kirim laporan pagi.</div></div></div>'
+   + '<div class="card" style="margin-top:18px;padding:20px"><h2 class="h2">Photo proof</h2>'
+   + '<div class="small muted" style="margin:6px 0 14px">Photos come from <code>GET /attendance/:id/photos/:kind</code>, as a blob with the token.</div>'
+   + '<div class="grid2" style="grid-template-columns:1fr 1fr"><div><div class="label">CHECK_IN</div><div class="photo">08:41 - 1.2 MB</div></div>'
+   + '<div><div class="label">CHECK_OUT</div><div class="photo" style="border-style:dashed">Not uploaded yet</div></div></div></div></div>'
+   + '<div class="card" style="padding:18px"><h2 class="h2">Record</h2>'
+   + '<div class="small muted" style="margin-top:6px;line-height:1.9">Status <b>PRESENT</b><br>'
+   + 'Created 10 Dec 2026 08:41<br>Updated 10 Dec 2026 08:41<br>Id <code>9c2f...a71</code></div>'
+   + '<button class="btn ghost block" style="margin-top:14px">Open employee profile</button>'
+   + '<p class="hint">HRD can read this record, never edit it.</p></div></div>'
+});
+
+/* ---------- 06 employees list ---------- */
+const employees = page({
+  n:'06', name:'HRD - Employees', route:'/employees', role:'HRD_ADMIN', active:'Employees',
+  title:'Employees', sub:'24 people - 22 active, 2 inactive',
+  actions:'<button class="btn ghost">Export CSV</button><button class="btn primary">+ Add employee</button>',
+  body:'<div class="filters"><div class="select" style="width:250px;color:var(--faint)">Search name or email</div>'
+   + '<div class="select">All positions</div><div class="select">All status</div><div class="grow"></div>'
+   + '<div class="select">Sort: Name A-Z</div></div>'
+   + '<div class="card"><table><thead><tr><th>Name</th><th>Email</th><th>Position</th><th>Joined</th><th>Status</th><th></th></tr></thead><tbody>'
+   + '<tr><td><div class="who"><div class="avatar">BA</div><div style="font-weight:600">Budi Atmaja</div></div></td><td>budi@dexa.co.id</td><td>Backend Engineer</td><td>12 Jan 2024</td><td><span class="tag ok">Active</span></td><td><span class="small" style="color:var(--primary-ink);font-weight:600">Open</span></td></tr>'
+   + '<tr><td><div class="who"><div class="avatar" style="background:#FEF3C7;color:#92400E">SA</div><div style="font-weight:600">Siti Aminah</div></div></td><td>siti.aminah@dexa.co.id</td><td>Product Designer</td><td>03 Mar 2025</td><td><span class="tag ok">Active</span></td><td><span class="small" style="color:var(--primary-ink);font-weight:600">Open</span></td></tr>'
+   + '<tr><td><div class="who"><div class="avatar" style="background:#DCFCE7;color:#166534">DP</div><div style="font-weight:600">Dewi Pertiwi</div></div></td><td>dewi.p@dexa.co.id</td><td>QA Engineer</td><td>20 Aug 2023</td><td><span class="tag ok">Active</span></td><td><span class="small" style="color:var(--primary-ink);font-weight:600">Open</span></td></tr>'
+   + '<tr><td><div class="who"><div class="avatar" style="background:#FEE2E2;color:#991B1B">AR</div><div style="font-weight:600">Agus Rahman</div></div></td><td>agus.r@dexa.co.id</td><td>Finance Analyst</td><td>11 Nov 2022</td><td><span class="tag neutral">Inactive</span></td><td><span class="small" style="color:var(--primary-ink);font-weight:600">Open</span></td></tr>'
+   + '<tr><td><div class="who"><div class="avatar" style="background:#EDE9FE;color:#5B21B6">RN</div><div style="font-weight:600">Rina Nuraini</div></div></td><td>rina.n@dexa.co.id</td><td>HR Generalist</td><td>02 Feb 2024</td><td><span class="tag ok">Active</span></td><td><span class="small" style="color:var(--primary-ink);font-weight:600">Open</span></td></tr>'
+   + '</tbody></table><div class="pager"><span>Showing 1-5 of 24 employees</span>'
+   + '<div class="pg"><span>&lsaquo;</span><span class="on">1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>&rsaquo;</span></div></div></div>'
+});
+
+/* ---------- 07 employee create ---------- */
+const empCreate = page({
+  n:'07', name:'HRD - Add employee', route:'/employees/new', role:'HRD_ADMIN', active:'Employees',
+  title:'Add employee', sub:'This creates the person and their login in one step',
+  actions:'<button class="btn ghost">Cancel</button><button class="btn primary">Save employee</button>',
+  body:'<div class="grid3"><div class="card" style="padding:22px">'
+   + '<h2 class="h2">Identity</h2><div class="formgrid" style="margin-top:14px">'
+   + '<div class="full"><label class="label">Full name *</label><div class="input empty">e.g. Budi Atmaja</div></div>'
+   + '<div class="full"><label class="label">Email *</label><div class="input empty">name@dexa.co.id</div></div>'
+   + '<div><label class="label">Position *</label><div class="select" style="width:100%">Select a position</div></div>'
+   + '<div><label class="label">Joined date *</label><div class="input">10 Dec 2026</div></div>'
+   + '<div><label class="label">Phone</label><div class="input empty">08xx xxxx xxxx</div></div>'
+   + '<div><label class="label">Employment status</label><div class="select" style="width:100%">ACTIVE</div></div>'
+   + '<div class="full"><label class="label">Role</label><div class="select" style="width:100%">EMPLOYEE</div></div>'
+   + '</div>'
+   + '<div style="border-top:1px solid var(--line);margin:20px 0"></div>'
+   + '<h2 class="h2">Login</h2>'
+   + '<p class="small muted" style="margin:6px 0 14px">The account is created with this email. Send the first password to the person.</p>'
+   + '<div class="formgrid"><div><label class="label">First password *</label><div class="input">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&nbsp;&nbsp;<span class="small muted">Generate</span></div></div>'
+   + '<div><label class="label">Repeat password *</label><div class="input">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</div></div></div>'
+   + '<div class="alert" style="background:#FFF6E6;border-color:#FCD9A0;color:#B54708;margin-top:16px">'
+   + '<b>!</b> Email sudah terdaftar (409). Ganti email atau buka akun yang ada.</div></div>'
+   + '<div class="card" style="padding:18px"><h2 class="h2">Before you save</h2>'
+   + '<ul class="small muted" style="margin:10px 0 0;padding-left:18px;line-height:1.9">'
+   + '<li>Name and email are required.</li><li>Email must be unique in USERS.</li>'
+   + '<li>A position is required (400 without it).</li>'
+   + '<li>Role EMPLOYEE or HRD_ADMIN.</li></ul>'
+   + '<div class="slot" style="margin-top:14px"><div class="t">Check</div>'
+   + '<div class="small muted" style="margin-top:4px">Save with an empty name to see the 400 message from the API, in Indonesian.</div></div></div></div>'
+});
+
+/* ---------- 08 employee edit ---------- */
+const empEdit = page({
+  n:'08', name:'HRD - Edit employee', route:'/employees/:id/edit', role:'HRD_ADMIN', active:'Employees',
+  title:'Edit employee', sub:'Budi Atmaja - changes are saved with PUT /employees/:id',
+  actions:'<button class="btn ghost">Cancel</button><button class="btn primary">Save changes</button>',
+  body:'<div class="grid3"><div class="card" style="padding:22px">'
+   + '<div class="formgrid">'
+   + '<div class="full"><label class="label">Full name</label><div class="input">Budi Atmaja</div></div>'
+   + '<div class="full"><label class="label">Email</label><div class="input">budi@dexa.co.id</div>'
+   + '<p class="hint">Changing the email changes the login too.</p></div>'
+   + '<div><label class="label">Position</label><div class="select" style="width:100%">Backend Engineer</div></div>'
+   + '<div><label class="label">Joined date</label><div class="input">12 Jan 2024</div></div>'
+   + '<div><label class="label">Phone</label><div class="input">0812 3456 7890</div></div>'
+   + '<div><label class="label">Employment status</label><div class="select" style="width:100%">ACTIVE</div></div>'
+   + '</div>'
+   + '<div style="border-top:1px solid var(--line);margin:20px 0"></div>'
+   + '<div class="danger"><div style="font-weight:650;font-size:14px;color:#912018">Deactivate this account</div>'
+   + '<p class="small" style="color:#912018;opacity:.85;margin:6px 0 12px">The person cannot log in after this. Records and photos stay.</p>'
+   + '<button class="btn danger">Deactivate employee</button></div></div>'
+   + '<div class="card" style="padding:18px"><h2 class="h2">Last changed</h2>'
+   + '<div class="small muted" style="margin-top:8px;line-height:1.9">By Rani Puspita<br>09 Dec 2026 16:20<br>'
+   + 'Fields: position</div>'
+   + '<div class="slot" style="margin-top:14px"><div class="t">Deactivate asks first</div>'
+   + '<div class="small muted" style="margin-top:4px">A modal: "Nonaktifkan Budi Atmaja? Akun tidak bisa login lagi." Then DELETE /employees/:id returns 204.</div></div></div></div>'
+});
+
+/* ---------- 09 employee detail ---------- */
+const empDetail = page({
+  n:'09', name:'HRD - Employee detail', route:'/employees/:id', role:'HRD_ADMIN', active:'Employees',
+  title:'Budi Atmaja', sub:'Backend Engineer - joined 12 Jan 2024 - ACTIVE',
+  actions:'<button class="btn ghost">Edit</button><button class="btn primary">See attendance</button>',
+  body:'<div class="stats" style="grid-template-columns:repeat(4,1fr)">'
+   + '<div class="card stat"><div class="k">Present this month</div><div class="v">18</div><div class="f">of 22 working days</div></div>'
+   + '<div class="card stat"><div class="k">Late</div><div class="v" style="color:#B54708">3</div><div class="f">13% of days</div></div>'
+   + '<div class="card stat"><div class="k">Absent</div><div class="v" style="color:#912018">1</div><div class="f">no record</div></div>'
+   + '<div class="card stat"><div class="k">Average hours</div><div class="v">8h 06m</div><div class="f">this month</div></div></div>'
+   + '<div class="grid3"><div class="card">'
+   + '<div class="row" style="justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)">'
+   + '<h2 class="h2">Attendance this month</h2><span class="small" style="color:var(--primary-ink);font-weight:600">All records</span></div>'
+   + '<table><thead><tr><th>Date</th><th>Check-in</th><th>Check-out</th><th>Duration</th><th>Status</th></tr></thead><tbody>'
+   + '<tr><td>Thu, 10 Dec</td><td>08:41</td><td>--:--</td><td>--</td><td><span class="tag ok">Present</span></td></tr>'
+   + '<tr><td>Wed, 9 Dec</td><td>08:55</td><td>17:12</td><td>8h 17m</td><td><span class="tag ok">Present</span></td></tr>'
+   + '<tr><td>Tue, 8 Dec</td><td>09:14</td><td>17:03</td><td>7h 49m</td><td><span class="tag warn">Late</span></td></tr>'
+   + '<tr><td>Mon, 7 Dec</td><td>--:--</td><td>--:--</td><td>--</td><td><span class="tag danger">Absent</span></td></tr>'
+   + '</tbody></table></div>'
+   + '<div class="card" style="padding:18px"><h2 class="h2">Profile</h2>'
+   + '<div class="small muted" style="margin-top:10px;line-height:2">Email budi@dexa.co.id<br>Phone 0812 3456 7890<br>'
+   + 'Position Backend Engineer<br>Employment ACTIVE<br>Login last 10 Dec 08:38</div>'
+   + '<div class="slot" style="margin-top:14px"><div class="t">Careful</div>'
+   + '<div class="small muted" style="margin-top:4px">The four tiles come from the API summary. Do not count rows in the browser.</div></div></div></div>'
+});
+
+/* ---------- 10 tracker ---------- */
+const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+// December 2026 starts on a Tuesday: one blank cell before day 1.
+let cells = '<div class="cell future" style="border:none;background:transparent"></div>';
+for (let i = 0; i < 31; i++) {
+  const day = i + 1;
+  let cls = 'future', label = '';
+  if (day <= 10) {
+    const weekend = [6,7,13,14,20,21,27,28].includes(day);
+    if (weekend) { cls = 'off'; label = 'Off'; }
+    else if (day === 7) { cls = 'absent'; label = 'Absent'; }
+    else if ([8,3].includes(day)) { cls = 'late'; label = 'Late'; }
+    else { cls = 'present'; label = 'Present'; }
+  }
+  cells += '<div class="cell ' + cls + '"><b>' + day + '</b><span>' + label + '</span></div>';
+}
+const tracker = page({
+  n:'10', name:'Tracker - month', route:'/tracker', role:'HRD_ADMIN', active:'Tracker',
+  title:'Attendance tracker', sub:'December 2026 - one cell per person per day',
+  actions:'<div class="select">&lsaquo; Dec 2026 &rsaquo;</div><div class="select">Budi Atmaja</div>',
+  body:'<div class="tiles">'
+   + '<div class="card stat"><div class="k">Present</div><div class="v">18</div><div class="f">days</div></div>'
+   + '<div class="card stat"><div class="k">Late</div><div class="v" style="color:#B54708">3</div><div class="f">days</div></div>'
+   + '<div class="card stat"><div class="k">Absent</div><div class="v" style="color:#912018">1</div><div class="f">day</div></div>'
+   + '<div class="card stat"><div class="k">Off days</div><div class="v" style="color:#475467">6</div><div class="f">weekend</div></div>'
+   + '<div class="card stat"><div class="k">On-time rate</div><div class="v">86%</div><div class="f">from the API</div></div></div>'
+   + '<div class="card" style="padding:18px"><div class="tgrid">'
+   + days.map(d => '<div class="hd">' + d + '</div>').join('')
+   + cells + '</div>'
+   + '<div class="legend"><span><i class="sw2" style="background:#12B76A"></i>Present</span>'
+   + '<span><i class="sw2" style="background:#F79009"></i>Late</span>'
+   + '<span><i class="sw2" style="background:#F04438"></i>Absent</span>'
+   + '<span><i class="sw2" style="background:#F1F3F7"></i>Off</span>'
+   + '<span><i class="sw2" style="background:#fff;border:1px dashed #B9C0CC"></i>Future</span>'
+   + '<span class="grow"></span><span>Each cell is a button: Enter opens the record, Tab walks the month.</span></div></div>'
+});
+
+/* ---------- 11 forbidden ---------- */
+const forbidden = page({
+  n:'11', name:'403 Forbidden', route:'/forbidden', role:'EMPLOYEE', active:'Today', raw:true,
+  body:'<div class="errwrap"><div><div class="errbadge">403</div>'
+   + '<h1 class="h1" style="margin-top:14px">You do not have access to this page</h1>'
+   + '<p class="muted" style="margin:10px 0 22px;max-width:480px">This page is for HRD admins. Your account is an employee, so the data stays closed.</p>'
+   + '<div class="row" style="gap:10px;justify-content:center"><button class="btn primary">Back to Today</button>'
+   + '<button class="btn ghost">Sign out</button></div>'
+   + '<p class="hint" style="margin-top:20px">The API also answers 403 when the role is wrong, so the page and the server agree.</p>'
+   + '</div></div>'
+});
+
+/* ---------- 12 not found ---------- */
+const notfound = page({
+  n:'12', name:'404 Not found', route:'*', role:'HRD_ADMIN', active:'Monitoring', raw:true,
+  body:'<div class="errwrap"><div><div class="errbadge">404</div>'
+   + '<h1 class="h1" style="margin-top:14px">This page does not exist</h1>'
+   + '<p class="muted" style="margin:10px 0 22px;max-width:480px">The link may be old, or the address has a typing mistake.</p>'
+   + '<div class="row" style="gap:10px;justify-content:center"><button class="btn primary">Back to Monitoring</button>'
+   + '<button class="btn ghost">Open employees</button></div>'
+   + '<p class="hint" style="margin-top:20px">A missing record id is also a 404, but that message sits on the page, not here.</p>'
+   + '</div></div>'
+});
+
+/* ---------- mobile ---------- */
+const mobile = '<div class="frame-wrap"><p class="frame-label"><b>13 Employee - mobile</b> <code>/</code> 390x844 after check-in</p>'
++ '<div class="frame mobile"><div class="m"><div class="status"><span>9:41</span><span>&#9647;&#9647;&#9647; &#8983; &#9648;</span></div>'
++ '<div class="body"><div class="row" style="justify-content:space-between;margin:6px 0 16px">'
++ '<div class="logo"><span class="logo-mark">F</span> FlexiAttend</div><div class="avatar">BA</div></div>'
++ '<div class="greet">Good morning,</div><div class="name">Budi Atmaja</div>'
++ '<div class="big"><div class="time">08:41</div><div class="sm">Checked in - Thursday, 10 Dec</div>'
++ '<div class="row" style="gap:8px;margin-top:12px"><span class="tag" style="background:rgba(255,255,255,.18);color:#fff">PRESENT</span>'
++ '<span class="tag" style="background:rgba(255,255,255,.18);color:#fff">On time</span></div>'
++ '<button class="btn">Check out</button></div>'
++ '<div class="mini"><div><div class="t" style="font-size:11px;color:var(--faint);font-weight:600">CHECK-IN</div>'
++ '<div style="font-size:18px;font-weight:640;margin-top:4px">08:41</div></div>'
++ '<div><div class="t" style="font-size:11px;color:var(--faint);font-weight:600">CHECK-OUT</div>'
++ '<div style="font-size:18px;font-weight:640;margin-top:4px">--:--</div></div></div>'
++ '<div class="sec">This week</div>'
++ '<div class="item"><span>Wed, 9 Dec</span><span class="tag ok">08:55 - 17:12</span></div>'
++ '<div class="item"><span>Tue, 8 Dec</span><span class="tag warn">09:14 - 17:03</span></div>'
++ '<div class="item"><span>Mon, 7 Dec</span><span class="tag ok">08:47 - 16:58</span></div>'
++ '<div class="item" style="border-bottom:none"><span>Fri, 4 Dec</span><span class="tag ok">08:52 - 17:20</span></div>'
++ '</div><div class="tabbar"><span style="color:var(--primary-ink);font-weight:600">Today</span><span>History</span><span>Profile</span></div>'
++ '</div></div></div>';
+
+document.getElementById('frames').innerHTML = [login, today, monitoring, history, attDetail, employees, empCreate, empEdit, empDetail, tracker, forbidden, notfound, mobile].join('');
+</script>
+</body>
+</html>
