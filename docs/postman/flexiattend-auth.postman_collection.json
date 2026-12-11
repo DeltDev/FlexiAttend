@@ -63,6 +63,105 @@
           },
           "response": [],
           "_service": "auth"
+        },
+        {
+          "name": "Log in with e-mail and password (US-2.1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"budi@dexa.co.id\",\n  \"password\": \"Rahasia#2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Public endpoint. The identifier is matched against users.email (case-insensitive), the password is checked with bcrypt, and on success a JWT {sub, role, employeeId} is returned and last_login_at is stamped. Five failed attempts per identifier and per IP within 15 minutes are throttled with 429."
+          },
+          "response": [],
+          "_service": "auth"
+        },
+        {
+          "name": "Return the signed-in user and linked employee profile (US-2.3)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Identity comes from the verified token subject, never from a body or query id. A deactivated account is refused even when its token is still valid."
+          },
+          "response": [],
+          "_service": "auth"
+        },
+        {
+          "name": "Log out (US-2.3)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "No session store exists, so this is a 204 no-op for client symmetry. The token is discarded by the SPA; the server keeps no blacklist."
+          },
+          "response": [],
+          "_service": "auth"
         }
       ]
     }
