@@ -119,6 +119,8 @@ docker compose down -v    # delete the volume; the next start is empty
 | `CHECK_IN_OPEN` | `08:00` | Check-in opens at this Jakarta time. Earlier `POST /attendance/check-in` answers `409`. |
 | `WORK_START` | `09:00` | The shift starts here. It also closes check-in. |
 | `WORK_END` | `17:00` | Check-out is refused before this time. |
+| `SSE_HEARTBEAT_MS` | `25000` | Idle keep-alive on the notification stream. |
+| `SSE_TICKET_TTL_SECONDS` | `60` | Life of a single-use stream ticket. |
 | `APP_TIMEZONE` | `Asia/Jakarta` | The calendar day of a work date. |
 | `UPLOAD_DIR`, `MAX_UPLOAD_BYTES` | `./uploads`, `5242880` | Photo directory and the 5 MB limit. |
 | `STORAGE_DRIVER` | `local` | Only the local disk is implemented. |
@@ -245,11 +247,13 @@ the quickstart, or the seeded proofs answer `404`.
 
 ## Out of scope
 
-The bonus epic (live notifications over SSE, scheduled reminders, an HRD digest,
-and the attendance tracker grid) is designed in
-[docs/bonus-features.md](docs/bonus-features.md) but not built. The Tracker menu
-item opens a placeholder page. It is optional work, not an unfinished
-requirement.
+Of the bonus epic in [docs/bonus-features.md](docs/bonus-features.md), four
+stories are built: US-8.1 (the `notifications` table and its four read routes),
+US-8.2 (the single-use ticket and the server-sent event stream), US-8.4 (the
+`/api/attendance/tracker` read) and US-8.5 (the month grid and the KPI tiles).
+The cron reminders and the HRD digest (US-8.3) and the dedicated demo and test
+story (US-8.6) are not built. `NOTIFY_ENABLED` is not implemented, because
+nothing is scheduled yet.
 
 ## Known issues
 

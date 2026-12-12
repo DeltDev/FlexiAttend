@@ -6,10 +6,10 @@ statement asks for, and is written so they can be built on day 5 only if the gra
 
 | | |
 |---|---|
-| Status | **Specification only** — nothing here is implemented or tested yet |
+| Status | **Partly built**: US-8.1, US-8.2, US-8.4 and US-8.5 are implemented and live-tested; US-8.3 (reminders, digest) and US-8.6 (demo, tests) are not |
 | Jira | EPIC 8 — `KAN-39`; stories `KAN-40` … `KAN-45` |
 | Services | `apps/attendance` (:3002) for all backend work; `apps/auth-employee` untouched; SPA for both UIs |
-| New tables | `notifications` (1) — the tracker adds none |
+| New tables | `notifications` (1) — migration `005-notifications.sql`; the tracker adds none |
 | New endpoints | 7 notification routes + 1 tracker route, all under `/api` |
 | New dependencies | `@nestjs/schedule` (backend). `EventSource` is native, so the frontend gains nothing |
 | Builds on | Epic 1 (schema, envelope, `libs/common`), Epic 2 (JWT + roles), Epic 4 (attendance rows) |

@@ -220,6 +220,258 @@
           "_service": "attendance"
         },
         {
+          "name": "Unread notifications for the caller",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/unread-count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "unread-count"
+              ]
+            },
+            "description": "Cheap enough to call every time the bell is drawn."
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
+          "name": "Mark every unread notification of the caller as read",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "read-all"
+              ]
+            },
+            "description": "One statement. Answers how many rows changed."
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
+          "name": "Trade the bearer token for a single-use stream ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/stream-ticket",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "stream-ticket"
+              ]
+            },
+            "description": "EventSource cannot send an Authorization header, and a token in the address would land in proxy logs. The ticket lives 60 seconds, works once and is throttled per user."
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
+          "name": "Live notification stream (server-sent events)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/stream",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "stream"
+              ],
+              "query": [
+                {
+                  "key": "ticket",
+                  "value": "",
+                  "description": "From POST /api/notifications/stream-ticket.",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "The ticket is validated and spent before any header is written, so a bad ticket still answers with the normal JSON error. The first event is the current unread count, then one notification per commit and a heartbeat every 25 seconds."
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
+          "name": "Notifications of the caller, newest first",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "unreadOnly",
+                  "value": "",
+                  "description": "Only unread rows.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Page size is capped at 100. `unreadOnly=true` filters on READAT IS NULL."
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
+          "name": "Mark one notification as read",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/{id}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "{id}",
+                "read"
+              ]
+            },
+            "description": "Idempotent: the first call stamps READAT, a later one keeps it. Another user's id answers 404, never 403, so ids cannot be probed."
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
+          "name": "Personal attendance grid and totals for a period",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/tracker",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "tracker"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "",
+                  "description": "Defaults to the first day of this month.",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "",
+                  "description": "Defaults to the last day of this month.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "One cell per calendar day, most recent first, plus the totals the screen shows. Working days are Mon-Fri; there is no holiday calendar. A day before the join date is never expected. Range defaults to the current month and is capped at 366 days."
+          },
+          "response": [],
+          "_service": "attendance"
+        },
+        {
           "name": "Attendance table filtered by date, employee and status",
           "request": {
             "method": "GET",
