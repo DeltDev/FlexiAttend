@@ -24,6 +24,9 @@ shows it. Times are from a local Docker run on 12 December 2026.
 | `GET /api/attendance?from=2026-12-01&to=2026-12-12` as HRD | `200`, 0.55 s |
 | `GET /api/attendance/summary?date=2026-12-12` as HRD | `200`, 0.05 s |
 | `GET /api/attendance/:id` as HRD | `200`, 0.04 s |
+| `POST /api/attendance/check-in` at 06:40 Jakarta | `409`, "Check-in baru dibuka pukul 08:00 WIB"; no file, no row |
+| `POST /api/attendance/check-in` at 08:55 in the window | `201`; row `PRESENT`, one photo of 30,095 bytes on disk and `200` from the photo route |
+| `POST /api/attendance/check-in` at 09:01 | `409`, "Check-in sudah ditutup pukul 09:00 WIB"; no new file |
 | `POST /api/attendance` as HRD | `404`, 0.03 s |
 | `PUT /api/attendance/:id` as HRD | `404`, 0.03 s |
 | `GET /api/attendance` with an employee token | `403` |
@@ -32,10 +35,13 @@ shows it. Times are from a local Docker run on 12 December 2026.
 
 Run this after the quickstart. It takes about two minutes.
 
-1. Open <http://localhost:8080> and sign in as `budi@dexa.co.id` (password in the
-   README). The Today page says "Belum check-in".
-2. Pick a photo with "Pilih foto" or "Buka kamera", then press "Check-in". The
-   card switches to the checked-in state and shows the time.
+1. Open the app on its dev server (see the README) and sign in as
+   `budi@dexa.co.id` (password in the README). The Today page says "Belum
+   check-in".
+2. Before 08:00 the card shows "Check-in baru dibuka pukul 08:00 WIB". Pick a
+   photo with "Pilih foto" or "Buka kamera", then press "Check-in". The form
+   only appears between 08:00 and 09:00 Jakarta. The card switches to the
+   checked-in state and shows the time.
 3. Open "My history". Today's row has a "Masuk" button. Open it to see the
    photo proof.
 4. Sign out, sign in as `hrd@dexa.co.id`, open Monitoring with the range

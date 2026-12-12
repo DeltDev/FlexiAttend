@@ -804,7 +804,7 @@ classDiagram
 | Unique email | `EmployeesService.create/update` (+ DB constraint) |
 | Employee + account creation | `EmployeesService.create` → `UsersService.createAccount` |
 | One attendance per day | `AttendanceService.checkIn` (+ `uq_attendance_day`) |
-| Late detection | `AttendanceService.checkIn` using `now` in Asia/Jakarta vs `WORK_START` |
+| Check-in window | `AttendanceService.checkIn` using `checkInWindow()` in Asia/Jakarta: open from `CHECK_IN_OPEN` to `WORK_START` (08:00-09:00), else `409` |
 | Duration | `AttendanceService.checkOut` sets `duration_minutes` from server timestamps in the same `UPDATE` that sets `check_out_at` (never recomputed from client input) |
 | Photo validation + storage | `AttendanceService` → `StorageService.put` |
 | Read-only HRD | No write method on `MonitoringService`; `RolesGuard('HRD_ADMIN')` on GET routes |

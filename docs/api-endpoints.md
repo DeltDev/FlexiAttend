@@ -613,7 +613,7 @@ Both write endpoints are `multipart/form-data`; JSON is rejected by multer befor
 |---|---|
 | Auth | Bearer, `EMPLOYEE` |
 | Content-Type | `multipart/form-data` |
-| Requirements | `FileInterceptor('photo')` with multer `limits.fileSize = MAX_UPLOAD_BYTES` (5 MB); three-layer validation: declared mimetype → magic bytes (`FF D8 FF` for JPEG, `89 50 4E 47` for PNG) → size; storage key `employeeId/YYYY-MM-DD/<uuid>.<ext>` through `StorageService` (never a client filename, no path traversal); DB row + photo row in one transaction; `check_in_at = SYS_EXTRACT_UTC(SYSTIMESTAMP)`; `status = LATE` when Jakarta time > `WORK_START` (09:00, configurable), else `PRESENT`; **if the DB write fails, the stored file is deleted** before returning; response includes `photoUrl` behind the authenticated route |
+| Requirements | `FileInterceptor('photo')` with multer `limits.fileSize = MAX_UPLOAD_BYTES` (5 MB); three-layer validation: declared mimetype → magic bytes (`FF D8 FF` for JPEG, `89 50 4E 47` for PNG) → size; storage key `employeeId/YYYY-MM-DD/<uuid>.<ext>` through `StorageService` (never a client filename, no path traversal); DB row + photo row in one transaction; `check_in_at = SYS_EXTRACT_UTC(SYSTIMESTAMP)`; the check-in window is `CHECK_IN_OPEN`-`WORK_START` (08:00-09:00 Jakarta, both configurable): outside it the answer is `409` and no file or row is written; `status` is `PRESENT`; **if the DB write fails, the stored file is deleted** before returning; response includes `photoUrl` behind the authenticated route |
 | Note field | optional `note`, ≤ 255 chars |
 
 **Success — 201**

@@ -66,11 +66,20 @@ host. Copy them into the photo volume so every seeded proof opens:
 docker cp flexi-attend-backend/uploads/seed/. flexiattend-attendance:/app/uploads/seed
 ```
 
-**4. Open the app**
+**4. Start the web app**
+
+The compose gateway serves the API only. Start the React app on its dev server,
+pointed at the gateway:
+
+```bash
+cd FlexiAttend-frontend
+pnpm install
+VITE_AUTH_URL=http://127.0.0.1:8080 VITE_ATTENDANCE_URL=http://127.0.0.1:8080 pnpm dev
+```
 
 | What | Address |
 |---|---|
-| App | <http://localhost:8080> |
+| App | <http://localhost:5173> |
 | Auth service health | <http://localhost:8080/health> |
 | Attendance service health | <http://localhost:8080/health/attendance> |
 | API | <http://localhost:8080/api> |
@@ -107,7 +116,8 @@ docker compose down -v    # delete the volume; the next start is empty
 | `DB_PORT`, `DB_SERVICE_NAME` | `1521`, `FREEPDB1` | Oracle listener and pluggable database. |
 | `DB_USER`, `DB_PASSWORD` | `dexa`, `DexaPass2026` | Schema owner created by `docker/oracle/setup`. |
 | `JWT_SECRET`, `JWT_EXPIRES_IN` | placeholder, `8h` | Shared by both services; change the secret. |
-| `WORK_START` | `09:00` | A check-in after this Jakarta time is `LATE`. |
+| `CHECK_IN_OPEN` | `08:00` | Check-in opens at this Jakarta time. Earlier `POST /attendance/check-in` answers `409`. |
+| `WORK_START` | `09:00` | The shift starts here. It also closes check-in. |
 | `WORK_END` | `17:00` | Check-out is refused before this time. |
 | `APP_TIMEZONE` | `Asia/Jakarta` | The calendar day of a work date. |
 | `UPLOAD_DIR`, `MAX_UPLOAD_BYTES` | `./uploads`, `5242880` | Photo directory and the 5 MB limit. |
@@ -221,6 +231,9 @@ cd ../flexi-attend-backend && pnpm docs:postman
 
 - Weekends and holidays are not special. A Saturday with no row counts as "not
   checked in" in the daily summary.
+- Check-in works only from `CHECK_IN_OPEN` to `WORK_START` (08:00-09:00
+  Jakarta). The server refuses a request outside the window with `409` and
+  stores nothing. The form follows the same clock.
 - Check-out opens at `WORK_END` (17:00 Jakarta). The rule is time-based, not a
   test switch.
 - The daily summary counts only `ACTIVE` employees. A deactivated person is

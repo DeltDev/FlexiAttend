@@ -152,7 +152,7 @@
                 "check-in"
               ]
             },
-            "description": "The photo is required and checked three ways: declared type, magic bytes, size. The status is PRESENT before 09:00 Jakarta and LATE after. A second check-in on the same work date is 409."
+            "description": "The photo is required and checked three ways: declared type, magic bytes, size. Check-in opens at 08:00 and closes at 09:00 Asia/Jakarta (CHECK_IN_OPEN, WORK_START); outside that window the answer is 409 and nothing is stored. The status is PRESENT. A second check-in on the same work date is 409."
           },
           "response": [],
           "_service": "attendance"

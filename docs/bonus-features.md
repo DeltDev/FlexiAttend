@@ -327,7 +327,7 @@ CREATE INDEX idx_notification_user_unread
 | `SSE_HEARTBEAT_MS` | `25000` | stream heartbeat |
 | `SSE_TICKET_TTL_SECONDS` | `60` | ticket lifetime |
 | `WORK_DAYS` | `MON,TUE,WED,THU,FRI` | reminders + tracker |
-| `WORK_START` / `WORK_END` | `09:00` / `17:00` | late threshold (existing) / check-out reminder |
+| `CHECK_IN_OPEN` / `WORK_START` / `WORK_END` | `08:00` / `09:00` / `17:00` | check-in window (existing) / check-out reminder |
 
 Retention (documented, not automated):
 
