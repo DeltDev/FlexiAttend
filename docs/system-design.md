@@ -329,6 +329,7 @@ erDiagram
     USERS       ||--|| EMPLOYEES : "1:1 account"
     EMPLOYEES   ||--o{ ATTENDANCES : "submits"
     ATTENDANCES ||--o{ ATTENDANCE_PHOTOS : "has proof"
+    USERS       ||--o{ NOTIFICATIONS : "receives"
 
     USERS {
         char36 id PK
@@ -381,6 +382,18 @@ erDiagram
         number10 size_bytes
         timestamp uploaded_at
     }
+
+    NOTIFICATIONS {
+        char36 id PK
+        char36 user_id FK
+        varchar2_32 type "6 values (CHECK)"
+        varchar2_120 title
+        varchar2_400 body
+        varchar2_1000 payload "JSON (CHECK)"
+        varchar2_64 dedupe_key "UK with user_id, type"
+        timestamp read_at "nullable; NULL is unread"
+        timestamp created_at
+    }
 ```
 
 ### Tables and key columns
@@ -392,6 +405,7 @@ erDiagram
 | `positions` | Reference data | `code` unique |
 | `attendances` | One row per employee per work date | unique `(employee_id, work_date)`, `check_in_at`, `check_out_at`, `duration_minutes`, `status`, `note` |
 | `attendance_photos` | Photo evidence, one row per upload | `attendance_id` FK, `kind`, `storage_key`, `mime_type`, `size_bytes` |
+| `notifications` (bonus) | In-app message for one user, delivered over SSE | `user_id` FK, `type`, `dedupe_key` unique with `user_id` and `type`, `payload` JSON, `read_at` |
 
 ### Constraints and indexes
 
@@ -406,6 +420,8 @@ erDiagram
 | `fk_employee_position` | `position_id → positions.id` `ON DELETE NO ACTION` | Reference integrity |
 | `fk_attendance_employee` | `→ employees.id` `ON DELETE CASCADE` | Deleting a staff record removes its history |
 | `fk_photo_attendance` | `→ attendances.id` `ON DELETE CASCADE` | Photo row dies with its attendance |
+| `uq_notification_dedupe` (bonus) | `UNIQUE (user_id, type, dedupe_key)` | A reminder or confirmation can never be stored twice |
+| `idx_notification_user_unread` (bonus) | `(user_id, read_at, created_at DESC)` | The bell reads one user's unread rows first |
 
 ### Design notes
 
@@ -415,6 +431,8 @@ erDiagram
 - **Two photo rows max per attendance** (one `CHECK_IN`, one `CHECK_OUT`) enforced in the service layer, not by constraint, so a future "multiple proofs" flow needs no migration.
 - **UTC storage:** `check_in_at`/`check_out_at` are `TIMESTAMP` in UTC; `work_date` is the Jakarta calendar date, computed server-side (NFR-C2).
 - **Soft state instead of deletes:** employees are deactivated (`employment_status`, `users.is_active`) so historical attendance stays valid.
+- **`notifications` is bonus and additive:** the attendance service writes it, and it is the only table beyond the graded five. `read_at IS NULL` is the whole unread state; there is no second flag. The row is written first and pushed second, so a dropped stream loses nothing.
+- **`notifications.payload` is `VARCHAR2(1000)`, not `CLOB`, with `CHECK (payload IS JSON)`:** a payload holds a few short keys (an attendance id, a status, a count), far below 1000 bytes. A `VARCHAR2` stays inline, so the driver returns a string and no LOB locator is created or read per row; the JSON check still runs in the database. A larger payload would need a migration, and that is the right moment to ask why one event carries so much.
 
 ---
 

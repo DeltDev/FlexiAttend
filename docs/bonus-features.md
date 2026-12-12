@@ -269,7 +269,7 @@ CREATE TABLE notifications (
   type        VARCHAR2(32)   NOT NULL,
   title       VARCHAR2(120)  NOT NULL,
   body        VARCHAR2(400)  NOT NULL,
-  payload     CLOB           NOT NULL,
+  payload     VARCHAR2(1000) NOT NULL,
   dedupe_key  VARCHAR2(64)   NOT NULL,
   read_at     TIMESTAMP,
   created_at  TIMESTAMP      DEFAULT SYS_EXTRACT_UTC(SYSTIMESTAMP) NOT NULL,
@@ -290,7 +290,7 @@ CREATE INDEX idx_notification_user_unread
 | Decision | Reason |
 |---|---|
 | `dedupe_key` + `UNIQUE (user_id, type, dedupe_key)` | Turns "we must never remind twice" into a database fact, not a code review promise. Duplicate insert → `ORA-00001` → swallowed as a no-op |
-| `payload` as `CLOB` with `CHECK (payload IS JSON)` | Deep-link context (attendance id, counts) without a column per event type; 26ai validates the JSON in the database |
+| `payload` as `VARCHAR2(1000)` with `CHECK (payload IS JSON)` | Deep-link context (attendance id, status, counts) without a column per event type; 26ai validates the JSON in the database. It is not a `CLOB` because every payload is a few short keys, well under 1000 bytes, and a `VARCHAR2` stores the value inline: the driver returns a plain string, so no LOB locator is opened or freed per row, and the JSON check still applies. A payload that outgrows the limit needs a migration, which is the correct signal that the event carries too much |
 | No `updated_at` | A notification is immutable except `read_at`; the audit pair would be noise |
 | `read_at` nullable `TIMESTAMP` | `NULL` **is** the unread state — no second boolean to fall out of sync |
 | FK to `users` | Cross-service reference by id only. The attendance service still never writes `users` |

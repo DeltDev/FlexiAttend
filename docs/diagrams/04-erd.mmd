@@ -3,6 +3,7 @@ erDiagram
     USERS       ||--|| EMPLOYEES : "1:1 account"
     EMPLOYEES   ||--o{ ATTENDANCES : "submits"
     ATTENDANCES ||--o{ ATTENDANCE_PHOTOS : "has proof"
+    USERS       ||--o{ NOTIFICATIONS : "receives"
 
     USERS {
         char36 id PK
@@ -54,4 +55,16 @@ erDiagram
         varchar2_60 mime_type
         number10 size_bytes
         timestamp uploaded_at
+    }
+
+    NOTIFICATIONS {
+        char36 id PK
+        char36 user_id FK
+        varchar2_32 type "6 values (CHECK)"
+        varchar2_120 title
+        varchar2_400 body
+        varchar2_1000 payload "JSON (CHECK)"
+        varchar2_64 dedupe_key "UK with user_id, type"
+        timestamp read_at "nullable; NULL is unread"
+        timestamp created_at
     }
